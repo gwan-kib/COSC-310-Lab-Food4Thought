@@ -131,12 +131,12 @@ def test_expired_token_prompts_signin_and_does_not_expose_profile(page, live_ser
     assert page.evaluate("sessionStorage.getItem('food4thought.customer.token')") is None
 
 
-def test_staff_login_cannot_use_customer_profile(page, live_server, auth_accounts):
+def test_staff_login_from_shared_form_opens_staff_workspace(page, live_server, auth_accounts):
     open_account(page, live_server)
     account = auth_accounts.accounts["restaurant_user"]
     sign_in(page, account.record.email, account.password)
-    expect(page.locator("#signin-errors")).to_contain_text("customer accounts")
-    expect(page.locator("#signed-out")).to_be_visible()
+    expect(page).to_have_url(f"{live_server}/app/edit-restaurant.html?id=restaurant-001")
+    expect(page.get_by_text("Restaurant manager", exact=True)).to_be_visible()
     assert page.evaluate("sessionStorage.getItem('food4thought.customer.token')") is None
 
 
