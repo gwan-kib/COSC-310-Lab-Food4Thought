@@ -276,5 +276,9 @@ async function loadMenu() {
   }
 }
 
-updateAccess();
-if (requestedId) loadRestaurant();
+const restriction = updateAccess();
+if (requestedId) {
+  loadRestaurant();
+} else if (!restriction) {
+  editErrors.textContent = "Select a restaurant from Browse restaurants before editing.";
+}

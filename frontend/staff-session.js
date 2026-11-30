@@ -79,7 +79,7 @@ export function staffRestriction(requiredRole, restaurantId = null) {
   const ids = staffAssignments();
   if (!ids) return "Sign in again to load your restaurant assignments.";
   if (!ids.length) return "No restaurant is assigned to this account. Contact an administrator.";
-  if (!restaurantId) return "Select one of your assigned restaurants from Browse restaurants.";
+  if (!restaurantId) return "";
   return ids.includes(restaurantId) ? "" : "This is read-only. Only a manager assigned to this restaurant can make changes.";
 }
 
