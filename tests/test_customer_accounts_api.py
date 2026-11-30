@@ -279,6 +279,10 @@ def test_staff_sign_in_through_the_same_login(client, m2_store_paths, auth_accou
 
     assert response.status_code == 200
     assert response.json()["role"] == role
+    if role == "restaurant_user":
+        assert response.json()["restaurant_ids"] == account.record.restaurant_ids
+    else:
+        assert "restaurant_ids" not in response.json()
     headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
     assert client.get("/customers/me", headers=headers).status_code == 403
     newest = json.loads(m2_store_paths["sessions"].read_text())[-1]

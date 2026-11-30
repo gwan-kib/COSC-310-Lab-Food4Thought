@@ -1,6 +1,7 @@
 // Present the backend-priced cart and saved order through authenticated REST calls.
 // Persist only the original checkout attempt for safe receipt lookup and explicit replay;
 // never automatically repeat a POST whose outcome could already be durable.
+import "./session-navigation.js";
 import { icon, setStatus } from "./ui.js";
 import { customerToken, customerRequest, customerError } from "./customer-session.js";
 

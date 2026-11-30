@@ -4,10 +4,10 @@
 // The backend decides whether the signed-in staff member may change the restaurant.
 
 import { requestJson } from "./api-client.js";
-import { managementError, staffRequest, staffRestriction, staffSignInHref } from "./staff-session.js";
+import { managementError, staffRequest, staffRestriction } from "./staff-session.js";
 import { icon, setStatus, showAvailability } from "./ui.js";
+import "./session-navigation.js";
 
-document.getElementById("staff-signin-link").href = staffSignInHref();
 const editForm = document.getElementById("edit-form");
 const editFields = document.getElementById("edit-fields");
 const editStatus = document.getElementById("edit-status");
@@ -31,7 +31,7 @@ let saving = false;
 let denied = "";
 
 function updateAccess() {
-  const restriction = denied || staffRestriction("restaurant_user");
+  const restriction = denied || staffRestriction("restaurant_user", requestedId);
   accessFeedback.textContent = restriction;
   editFields.disabled = Boolean(restriction) || !original || saving;
   if (restriction) {
@@ -277,8 +277,4 @@ async function loadMenu() {
 }
 
 updateAccess();
-if (!requestedId) {
-  editErrors.textContent = "Select a restaurant from the list before editing.";
-} else {
-  loadRestaurant();
-}
+if (requestedId) loadRestaurant();

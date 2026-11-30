@@ -50,7 +50,8 @@ def register_customer(request: CustomerRegistration, service: Service) -> Custom
         raise HTTPException(500, CUSTOMER_DATA_ERROR) from None
 
 
-@router.post("/auth/login", response_model=LoginResponse, tags=["auth"], summary="Sign in",
+@router.post("/auth/login", response_model=LoginResponse, response_model_exclude_none=True,
+             tags=["auth"], summary="Sign in",
              responses={401: {"model": ErrorResponse, "description": "Invalid email or password"},
                         500: {"model": ErrorResponse, "description": "Authentication data is unavailable"}})
 def login(request: LoginRequest, now: Annotated[datetime, Depends(get_now)]) -> LoginResponse:

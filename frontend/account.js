@@ -1,10 +1,11 @@
-// Customer account forms use the M2 REST contract. The local demo server can
-// provide sign-in presets, and the backend still decides every account's role.
+// Manage Food4Thought's customer account and shared sign-in form.
+// Demo presets fill the same form and follow the authenticated role.
 import { setStatus } from "./ui.js";
 import { requestJson } from "./api-client.js";
-import { saveStaffToken } from "./staff-session.js";
+import { customerToken, forgetCustomerToken, saveCustomerToken } from "./customer-session.js";
+import { forgetStaffToken, openStaffWorkspace, validLoginResponse } from "./staff-session.js";
+import "./session-navigation.js";
 
-const TOKEN_KEY = "food4thought.customer.token";
 const signedOut = document.getElementById("signed-out");
 const signedIn = document.getElementById("signed-in");
 const sessionStatus = document.getElementById("session-status");
@@ -16,10 +17,9 @@ const refreshButton = document.getElementById("refresh-profile");
 const signOutButton = document.getElementById("signout-button");
 const pendingForms = new Set();
 
-let token = sessionStorage.getItem(TOKEN_KEY);
+let token = customerToken();
 let customer = null;
 let accountWriting = false;
-let demoAccounts = null;
 // Compare edits to the actual values shown in the controls (some inputs normalize text).
 let profileBaseline = null;
 // Each write, logout, and newer read invalidates older in-flight profile reads.
@@ -158,7 +158,7 @@ function clearAccountView() {
 
 function forgetSession(message) {
   token = null;
-  sessionStorage.removeItem(TOKEN_KEY);
+  forgetCustomerToken();
   clearAccountView();
   showSession();
   sessionStatus.textContent = message;
@@ -271,7 +271,7 @@ async function loadDemoAccounts() {
     const result = await requestJson("/demo-accounts");
     if (!result.ok) return;
     const group = document.getElementById("demo-accounts");
-    demoAccounts = result.body;
+    const demoAccounts = result.body;
     for (const button of group.querySelectorAll("[data-demo-role]")) {
       const preset = demoAccounts?.[button.dataset.demoRole];
       if (typeof preset?.email !== "string" || typeof preset.password !== "string") continue;
@@ -289,18 +289,6 @@ async function loadDemoAccounts() {
   }
 }
 
-function openDemoStaffPage(body, email) {
-  const preset = demoAccounts?.[body.role];
-  if (preset?.email !== email.toLowerCase()) return false;
-  const destination = body.role === "administrator"
-    ? "create-restaurant.html"
-    : `edit-restaurant.html?id=${encodeURIComponent(preset.restaurant_id)}`;
-  saveStaffToken(body.access_token, body.role);
-  signInForm.reset();
-  window.location.assign(destination);
-  return true;
-}
-
 signInForm.addEventListener("submit", async event => {
   event.preventDefault();
   await submitOnce(signInForm, signin, "Signing in…", async values => {
@@ -314,19 +302,19 @@ signInForm.addEventListener("submit", async event => {
         return;
       }
       const body = result.body;
-      if (result.status !== 200 || typeof body?.access_token !== "string" ||
-          !body.access_token || body.token_type !== "bearer" || typeof body.role !== "string") {
+      if (!validLoginResponse(result)) {
         signin.errors.textContent = "Sign-in response was unexpected. Try signing in again.";
         return;
       }
       if (body.role !== "customer") {
-        if (openDemoStaffPage(body, values.email)) return;
-        signin.errors.textContent = "This page is for customer accounts. Use the staff interface for a staff account.";
+        signInForm.reset();
+        openStaffWorkspace(body);
         return;
       }
       clearAccountView(); // Never carry another session's data or consent forward.
       token = body.access_token;
-      sessionStorage.setItem(TOKEN_KEY, token);
+      forgetStaffToken();
+      saveCustomerToken(token);
       setStatus(sessionStatus, "Signed in.", "success");
       showSession();
       await loadProfile(true);

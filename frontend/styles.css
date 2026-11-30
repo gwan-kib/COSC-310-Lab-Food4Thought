@@ -102,6 +102,7 @@ main h1 { margin-bottom: var(--space-5); }
 
 .brand-mark { width: 2.75rem; height: 2.75rem; flex: none; }
 .site-header nav { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.site-header .session-role { align-self: center; }
 .site-header nav a {
   display: inline-flex;
   align-items: center;
@@ -118,16 +119,6 @@ main h1 { margin-bottom: var(--space-5); }
 .site-header nav a[href="cart.html"] { background: var(--forest); color: var(--surface); }
 .site-header nav a[href="cart.html"]:hover { background: #034629; }
 .site-header nav a[href="cart.html"][aria-current="page"] { box-shadow: inset 0 -3px var(--green-soft); }
-.site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  max-width: var(--page-width);
-  margin: 0 auto;
-  padding: 0 var(--gutter) var(--space-6);
-  font-size: .875rem;
-}
-
 .layout, .management-layout {
   max-width: var(--page-width);
   margin: 0 auto;

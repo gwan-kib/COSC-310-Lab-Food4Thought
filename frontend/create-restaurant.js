@@ -4,9 +4,9 @@
 // server may already have saved it.
 
 import { setStatus } from "./ui.js";
-import { managementError, staffRequest, staffRestriction, staffSignInHref } from "./staff-session.js";
+import { managementError, staffRequest, staffRestriction } from "./staff-session.js";
+import "./session-navigation.js";
 
-document.getElementById("staff-signin-link").href = staffSignInHref();
 const form = document.getElementById("create-form");
 const fieldset = document.getElementById("create-fields");
 const status = document.getElementById("create-status");

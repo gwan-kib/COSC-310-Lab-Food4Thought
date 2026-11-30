@@ -90,7 +90,14 @@ def staff_browser_session(page, live_server, auth_accounts, request):
         "email": account.record.email, "password": account.password,
     })
     assert login.status == 200
-    token = login.json()["access_token"]
-    page.add_init_script(
-        script=f"sessionStorage.setItem('food4thought.staff.token', {json.dumps(token)});"
-    )
+    session = login.json()
+    storage = {
+        "food4thought.staff.token": session["access_token"],
+        "food4thought.staff.role": session["role"],
+        "food4thought.staff.restaurantIds": json.dumps(session.get("restaurant_ids")),
+    }
+    page.add_init_script(script=f"""
+        for (const [key, value] of Object.entries({json.dumps(storage)})) {{
+          sessionStorage.setItem(key, value);
+        }}
+    """)

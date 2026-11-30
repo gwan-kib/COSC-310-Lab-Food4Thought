@@ -1286,3 +1286,15 @@ its pending-auth and local-only status.
 - Validation: All 911 non-browser pytest tests passed using an in-process event loop adapted to the Windows execution environment. Repeated setup preserved existing data, and all three roles signed in after recreating the app. A JavaScript smoke test with a simulated DOM verified prefill and role destinations. The Chromium click-through awaits a browser-accessible local server.
 - Issue: [#141](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/141).
 - Student review status: Pending.
+
+### Entry 96: Role-aware sign-in and navigation (#168)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
+- Artifact: Staff and customer session/navigation modules, login response metadata, regression tests, and related documentation.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose: Keep each account in the right workspace when signing in, browsing public menus, or switching roles.
+- Influence: Codex implemented shared workspace routing, staff navigation and tab sign-out, role and assignment visibility, and role-switch and authorization regressions.
+- Validation: The [baseline Chromium run](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/46490596107) reproduced five failures, with 996 other tests passing. The implementation checks are tracked in the PR.
+- PR: [#172](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/172).
+- Student review status: Pending student walkthrough and peer review.

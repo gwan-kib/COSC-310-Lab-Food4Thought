@@ -33,6 +33,7 @@ class AuthService:
 
     def login(self, request: LoginRequest, now: datetime) -> LoginResponse:
         # Emails are unique across both stores, so at most one account matches.
+        restaurant_ids = None
         customer = self.customers.find_by_email(request.email)
         if customer is not None:
             account_id, account_type, role = customer.id, "customer", customer.role
@@ -44,6 +45,8 @@ class AuthService:
                 raise InvalidCredentialsError()
             account_id, account_type, role = staff.id, "staff", staff.role
             password_hash, data_error = staff.password_hash, StaffDataError
+            if role == "restaurant_user":
+                restaurant_ids = staff.restaurant_ids
         try:
             matches = verify_password(request.password, password_hash)
         except UnusablePasswordHashError as exc:
@@ -56,7 +59,9 @@ class AuthService:
             token_sha256=token_digest(token), account_id=account_id, account_type=account_type,
             issued_at=now, expires_at=now + SESSION_LIFETIME,
         ))
-        return LoginResponse(access_token=token, token_type="bearer", role=role)
+        return LoginResponse(
+            access_token=token, token_type="bearer", role=role, restaurant_ids=restaurant_ids,
+        )
 
     def resolve(self, token: str, now: datetime) -> Principal:
         session = self.sessions.find(token_digest(token))
