@@ -1298,3 +1298,15 @@ its pending-auth and local-only status.
 - Validation: Reviewed the restaurant workflow and administrator reports in the course mockup. Parsed 14 JSON examples and checked the order/delivery IDs and states, example monetary totals, 15 linked issues, and six repository paths on `e1de8d8e`. Documentation-only change.
 - Commit: [`82a4bec3`](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/82a4bec3e2af971f20dfa3c7b0936af07bee0992). [Issue #148](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/148).
 - Student review status: Pending responsible-student walkthrough and teammate sign-off.
+
+### Entry 96: M3 workflow contract review follow-up (#148, PR #171)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) and this entry.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the three inline review comments on PR #171.
+- Influence: Drafted owner-scoped cancellation, receipt-first checkout replay, and nullable saved driver display name; expanded implementation verification scenarios. Active-customer-only cancellation and route naming are proposed for team sign-off.
+- Validation: Compared the replay sequence against the existing CheckoutService and M2 API contract, checked the revised contract against the three review comments, parsed 15 JSON examples and checked matching order/delivery identifiers, states, driver name and monetary total. Documentation only; no runtime tests executed for this follow-up. Mockup details rely on the reviewer's recorded observations.
+- PR: [#171](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/171).
+- Student review status: Pending responsible-student walkthrough and teammate sign-off.
