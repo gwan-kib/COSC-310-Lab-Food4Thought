@@ -1286,3 +1286,15 @@ its pending-auth and local-only status.
 - Validation: All 911 non-browser pytest tests passed using an in-process event loop adapted to the Windows execution environment. Repeated setup preserved existing data, and all three roles signed in after recreating the app. A JavaScript smoke test with a simulated DOM verified prefill and role destinations. The Chromium click-through awaits a browser-accessible local server.
 - Issue: [#141](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/141).
 - Student review status: Pending.
+
+### Entry 95: M3 workflow, API, and persistence contract (#148)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), issue assignee and requesting student.
+- Artifact: [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) and this entry.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose: Give the M3 implementation teams a common workflow, API, and persistence proposal.
+- Influence: Codex reconciled the M3 instructions, project specification, interactive mockup, and current M2 implementation. It drafted the state matrix, example payloads, report rules, and single-file fulfillment proposal. The document identifies decisions that require team approval.
+- Validation: Reviewed the restaurant workflow and administrator reports in the course mockup. Parsed 14 JSON examples and checked the order/delivery IDs and states, example monetary totals, 15 linked issues, and six repository paths on `e1de8d8e`. Documentation-only change.
+- Commit: [`82a4bec3`](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/82a4bec3e2af971f20dfa3c7b0936af07bee0992). [Issue #148](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/148).
+- Student review status: Pending responsible-student walkthrough and teammate sign-off.
