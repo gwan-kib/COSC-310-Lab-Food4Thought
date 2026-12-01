@@ -73,17 +73,39 @@ def test_wrong_role_preserves_customer_session_then_valid_switches_replace_it(
     page, live_server, auth_accounts
 ):
     customer = auth_accounts.accounts["customer_a"]
+    other = auth_accounts.accounts["customer_b"]
     manager = auth_accounts.accounts["restaurant_user"]
     page.goto(f"{live_server}/app/account.html")
     submit_login(page, customer, "#signin-form")
     expect(page.locator("#profile-email")).to_have_text(customer.record.email)
 
+    original_token = page.evaluate("sessionStorage.getItem('food4thought.customer.token')")
+    assert original_token
     page.goto(f"{live_server}/app/staff-sign-in.html")
-    submit_login(page, customer, "#staff-signin-form")
+    submit_login(page, other, "#staff-signin-form")
     expect(page.get_by_role("alert")).to_contain_text("Customer accounts")
     assert page.evaluate("sessionStorage.getItem('food4thought.staff.token')") is None
+    assert page.evaluate("sessionStorage.getItem('food4thought.customer.token')") == original_token
     page.get_by_role("link", name="Customer sign in", exact=True).click()
-    expect(page.locator("#profile-email")).to_have_text(customer.record.email)
+    expect(page.locator("#signin-form")).to_be_visible()
+    expect(page.locator("#signed-in")).to_be_hidden()
+    assert page.evaluate("sessionStorage.getItem('food4thought.customer.token')") == original_token
+
+    # Failed replacement credentials must not discard A; a successful sign-in selects B.
+    form = page.locator("#signin-form")
+    form.get_by_label("Email").fill(other.record.email)
+    form.get_by_label("Password").fill("incorrect-password")
+    with page.expect_response("**/auth/login") as failed:
+        form.get_by_role("button", name="Sign in", exact=True).click()
+    assert failed.value.status == 401
+    expect(page.locator("#signin-errors")).to_contain_text("sign in")
+    assert page.evaluate("sessionStorage.getItem('food4thought.customer.token')") == original_token
+    submit_login(page, other, "#signin-form")
+    expect(page.locator("#profile-email")).to_have_text(other.record.email)
+    assert page.evaluate("sessionStorage.getItem('food4thought.customer.token')") != original_token
+    expect(page).to_have_url(f"{live_server}/app/account.html")
+    page.reload()
+    expect(page.locator("#profile-email")).to_have_text(other.record.email)
 
     page.goto(f"{live_server}/app/staff-sign-in.html")
     submit_login(page, manager, "#staff-signin-form")
@@ -99,6 +121,47 @@ def test_wrong_role_preserves_customer_session_then_valid_switches_replace_it(
     page.go_back()
     expect(nav.get_by_text("Restaurant manager", exact=True)).to_have_count(0)
     expect(page.get_by_role("button", name="Save changes")).to_be_disabled()
+    assert page.page_errors == []
+
+
+@pytest.mark.parametrize("destination", ["account.html", "index.html", "create-restaurant.html"])
+def test_legacy_tab_with_both_logins_requires_fresh_signin(
+    page, live_server, auth_accounts, destination
+):
+    # Recreate the old frontend storage layout with real tokens, in its original
+    # administrator-then-customer sign-in order. No timestamps were stored.
+    admin = auth_accounts.accounts["administrator"]
+    customer = auth_accounts.accounts["customer_a"]
+    staff_login = page.request.post(f"{live_server}/auth/login", data={
+        "email": admin.record.email, "password": admin.password,
+    })
+    assert staff_login.status == 200
+    page.goto(f"{live_server}/app/account.html")
+    submit_login(page, customer, "#signin-form")
+    expect(page.locator("#profile-email")).to_have_text(customer.record.email)
+    page.evaluate("""token => {
+        sessionStorage.setItem("food4thought.staff.token", token);
+        sessionStorage.setItem("food4thought.staff.role", "administrator");
+        sessionStorage.setItem("food4thought.staff.restaurantIds", "[]");
+    }""", staff_login.json()["access_token"])
+
+    if destination == "account.html":
+        page.reload()
+    else:
+        page.goto(f"{live_server}/app/{destination}")
+    expect(page.locator("#signin-form")).to_be_visible()
+    expect(page.locator("#session-status")).to_contain_text("Sign in again to choose your account")
+    expect(page.locator("#signed-in")).to_be_hidden()
+    nav = page.get_by_role("navigation", name="Main navigation")
+    expect(nav.get_by_text("Administrator", exact=True)).to_have_count(0)
+    expect(nav.get_by_role("link", name="Create restaurant")).to_have_count(0)
+    for key in ("customer.token", "staff.token", "staff.role", "staff.restaurantIds"):
+        assert page.evaluate("key => sessionStorage.getItem(`food4thought.${key}`)", key) is None
+
+    submit_login(page, customer, "#signin-form")
+    expect(page.locator("#profile-email")).to_have_text(customer.record.email)
+    expect(nav.get_by_text("Customer", exact=True)).to_be_visible()
+    assert page.evaluate("sessionStorage.getItem('food4thought.staff.token')") is None
     assert page.page_errors == []
 
 

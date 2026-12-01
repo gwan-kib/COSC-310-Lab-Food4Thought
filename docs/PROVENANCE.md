@@ -1287,7 +1287,43 @@ its pending-auth and local-only status.
 - Issue: [#141](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/141).
 - Student review status: Pending.
 
-### Entry 96: Role-aware sign-in and navigation (#168)
+### Entry 95: M3 workflow, API, and persistence contract (#148)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), issue assignee and requesting student.
+- Artifact: [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) and this entry.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose: Give the M3 implementation teams a common workflow, API, and persistence proposal.
+- Influence: Codex reconciled the M3 instructions, project specification, interactive mockup, and current M2 implementation. It drafted the state matrix, example payloads, report rules, and single-file fulfillment proposal. The document identifies decisions that require team approval.
+- Validation: Reviewed the restaurant workflow and administrator reports in the course mockup. Parsed 14 JSON examples and checked the order/delivery IDs and states, example monetary totals, 15 linked issues, and six repository paths on `e1de8d8e`. Documentation-only change.
+- Commit: [`82a4bec3`](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/82a4bec3e2af971f20dfa3c7b0936af07bee0992). [Issue #148](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/148).
+- Student review status: Pending responsible-student walkthrough and teammate sign-off.
+
+### Entry 96: M3 workflow contract review follow-up (#148, PR #171)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) and this entry.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the three inline review comments on PR #171.
+- Influence: Drafted owner-scoped cancellation, receipt-first checkout replay, and nullable saved driver display name; expanded implementation verification scenarios. Active-customer-only cancellation and route naming are proposed for team sign-off.
+- Validation: Compared the replay sequence against the existing CheckoutService and M2 API contract, checked the revised contract against the three review comments, parsed 15 JSON examples and checked matching order/delivery identifiers, states, driver name and monetary total. Documentation only; no runtime tests executed for this follow-up. Mockup details rely on the reviewer's recorded observations.
+- PR: [#171](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/171).
+- Student review status: Pending responsible-student walkthrough and teammate sign-off.
+
+### Entry 97: M3 contract second review follow-up (#148, PR #171)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) and this entry.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the two remaining review comments on PR #171.
+- Influence: Clarified that restaurant fulfillment requires a current restaurant assignment, whereas administrator reports require only the administrator role. Made parent restaurant existence and ID validation explicit for new purchases, not receipt replays, and added corresponding implementation verification cases.
+- Validation: Compared the revised wording with the existing AUTH_DESIGN role model and CheckoutService at `0ec5f2b`, checked both review comments, and parsed all 15 JSON examples to guard against documentation regressions. Documentation only; no runtime tests executed.
+- PR: [#171](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/171).
+- Student review status: Pending responsible-student walkthrough and teammate sign-off.
+
+### Entry 98: Role-aware sign-in and navigation (#168)
 
 - Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
 - Artifact: Staff and customer session/navigation modules, login response metadata, regression tests, and related documentation.
@@ -1298,3 +1334,15 @@ its pending-auth and local-only status.
 - Validation: The [baseline Chromium run](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/46490596107) reproduced five failures, with 996 other tests passing. The implementation checks are tracked in the PR.
 - PR: [#172](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/172).
 - Student review status: Pending student walkthrough and peer review.
+
+### Entry 99: Account-selection review follow-up (#168, PR #172)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: Session navigation, shared account form, staff sign-in link, browser regressions and README.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the two account-selection review findings.
+- Influence: Clear both legacy sessions before any role-specific navigation if their order is unknown; allow explicit customer account switching while preserving the existing session until successful sign-in. Expanded the browser regression to use distinct customers and added legacy-session cases. Reconciled provenance entries with main without discarding earlier records.
+- Validation: Reviewed the affected session modules and both review findings; added browser regression scenarios for legacy dual tokens, rejected credentials and successful account replacement. Runtime verification is tracked in the PR's CI; student walkthrough and peer review remain pending.
+- PR: [#172](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/172).
+- Student review status: Pending.

@@ -55,9 +55,14 @@ function renderSessionNavigation() {
   nav.append(...renderedControls);
 }
 
-// Older pages could leave both tokens in one tab. Keep the recognized staff login
-// so switching roles cannot revive a previous customer's session.
-if (staffRole() && customerToken()) forgetCustomerToken();
+// Older pages could leave both tokens in one tab without recording which was newer.
+// Never choose an account for the user when the active session is ambiguous.
+export const ambiguousSession = Boolean(staffToken() && customerToken());
+if (ambiguousSession) {
+  forgetCustomerToken();
+  forgetStaffToken();
+  if (page !== "account.html") window.location.replace("account.html?session=ambiguous");
+}
 renderSessionNavigation();
 window.addEventListener("sessionchange", renderSessionNavigation);
 window.addEventListener("pageshow", event => {

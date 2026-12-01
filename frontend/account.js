@@ -4,7 +4,7 @@ import { setStatus } from "./ui.js";
 import { requestJson } from "./api-client.js";
 import { customerToken, forgetCustomerToken, saveCustomerToken } from "./customer-session.js";
 import { forgetStaffToken, openStaffWorkspace, validLoginResponse } from "./staff-session.js";
-import "./session-navigation.js";
+import { ambiguousSession } from "./session-navigation.js";
 
 const signedOut = document.getElementById("signed-out");
 const signedIn = document.getElementById("signed-in");
@@ -17,6 +17,8 @@ const refreshButton = document.getElementById("refresh-profile");
 const signOutButton = document.getElementById("signout-button");
 const pendingForms = new Set();
 
+const params = new URLSearchParams(window.location.search);
+let switchingAccount = params.get("switch") === "1";
 let token = customerToken();
 let customer = null;
 let accountWriting = false;
@@ -130,8 +132,8 @@ function setAccountEditingEnabled() {
 }
 
 function showSession() {
-  signedOut.hidden = Boolean(token);
-  signedIn.hidden = !token;
+  signedOut.hidden = Boolean(token) && !switchingAccount;
+  signedIn.hidden = !token || switchingAccount;
   setAccountEditingEnabled();
 }
 
@@ -315,6 +317,10 @@ signInForm.addEventListener("submit", async event => {
       token = body.access_token;
       forgetStaffToken();
       saveCustomerToken(token);
+      switchingAccount = false;
+      if (params.has("switch") || params.has("session")) {
+        window.history.replaceState(null, "", "account.html");
+      }
       setStatus(sessionStatus, "Signed in.", "success");
       showSession();
       await loadProfile(true);
@@ -445,6 +451,13 @@ signInForm.querySelector("fieldset").disabled = false;
 registerForm.querySelector("fieldset").disabled = false;
 
 showSession();
-if (token) void loadProfile(true);
-else sessionStatus.textContent = "Sign in or create an account below.";
+if (switchingAccount && token) {
+  sessionStatus.textContent = "Sign in to switch accounts. Your current account stays signed in until sign-in succeeds.";
+} else if (token) {
+  void loadProfile(true);
+} else {
+  sessionStatus.textContent = ambiguousSession || params.get("session") === "ambiguous"
+    ? "More than one previous login was found. Sign in again to choose your account."
+    : "Sign in or create an account below.";
+}
 void loadDemoAccounts();
