@@ -1310,3 +1310,15 @@ its pending-auth and local-only status.
 - Validation: Compared the replay sequence against the existing CheckoutService and M2 API contract, checked the revised contract against the three review comments, parsed 15 JSON examples and checked matching order/delivery identifiers, states, driver name and monetary total. Documentation only; no runtime tests executed for this follow-up. Mockup details rely on the reviewer's recorded observations.
 - PR: [#171](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/171).
 - Student review status: Pending responsible-student walkthrough and teammate sign-off.
+
+### Entry 97: M3 contract second review follow-up (#148, PR #171)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) and this entry.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the two remaining review comments on PR #171.
+- Influence: Clarified that restaurant fulfillment requires a current restaurant assignment, whereas administrator reports require only the administrator role. Made parent restaurant existence and ID validation explicit for new purchases, not receipt replays, and added corresponding implementation verification cases.
+- Validation: Compared the revised wording with the existing AUTH_DESIGN role model and CheckoutService at `0ec5f2b`, checked both review comments, and parsed all 15 JSON examples to guard against documentation regressions. Documentation only; no runtime tests executed.
+- PR: [#171](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/171).
+- Student review status: Pending responsible-student walkthrough and teammate sign-off.
