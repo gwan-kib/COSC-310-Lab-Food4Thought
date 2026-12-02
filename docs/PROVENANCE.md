@@ -1358,3 +1358,15 @@ its pending-auth and local-only status.
 - Validation: `tests/test_reports.py` (24 cases) failed at collection before the change and passes after it. It covers mixed statuses across two restaurants, ties, renamed snapshots, live catalog edits, a newly delivered order, empty data, no writes, 401/403 for anonymous, expired, customer and restaurant-user callers, and 500 for corrupt, missing or unknown-status data. The OpenAPI audit now lists the report routes and the widened status enum. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
 - PR or commit: Branch `feature/156-reports`; PR not yet opened.
 - Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+
+### Entry 102: My Orders page with active and past orders (#154)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #154.
+- Artifact: `frontend/orders.html`, `frontend/orders.js`, the **My orders** navigation link (`index.html`, `account.html`, `cart.html`, `session-navigation.js`), the **View order** link on checkout (`cart.html`, `cart.js`), styles, `tests/browser/test_my_orders_browser.py` and the README.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Let customers follow their orders and reopen old receipts, using the existing customer order API.
+- Influence: Claude designed and built the page. It splits orders into Active (Pending through Out for delivery) and Past (Delivered, Cancelled) using the M3 contract's customer labels, with legacy `placed` shown as Pending. It shows receipts from the saved snapshot, shows the saved driver display name only when the API supplies `driver_name`, handles signed-out, empty, 401, 404, 500 and network-failure states, and links checkout confirmation to the saved order. Customer cancellation controls are not included because the cancellation API (#151) does not exist yet.
+- Validation: The six browser tests failed before the page existed and pass after it. They cover checkout → View order → My Orders, all eight statuses with another customer's order hidden, status refresh after staff progress, mocked delivery fields, empty and inactive-customer history, and signed-out, missing-order, 500 and 401 states. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
+- PR or commit: Branch `feature/154-my-orders` (built on `feature/156-reports` for the M3 statuses); PR not yet opened.
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.

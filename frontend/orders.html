@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+Present a Food4Thought customer's saved orders as active and past lists with a receipt view.
+Everything shown comes from the customer order API; the page never changes an order.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Food4Thought – My orders</title>
+    <link rel="icon" type="image/svg+xml" href="assets/food4thought.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="./"><img class="brand-mark" src="assets/food4thought.svg" alt="" width="44" height="44" />Food4Thought</a>
+      <nav aria-label="Main navigation">
+        <a href="./" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#restaurant"></use></svg> Browse restaurants</a>
+        <a href="account.html" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#person"></use></svg> My account</a>
+        <a href="cart.html" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#shopping_bag"></use></svg> My cart</a>
+        <a href="orders.html" aria-current="page" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#receipt_long"></use></svg> My orders</a>
+      </nav>
+    </header>
+    <main id="main-content" tabindex="-1" class="management-layout orders-layout">
+      <div class="cart-toolbar">
+        <h1 class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#receipt_long"></use></svg> My orders</h1>
+        <button id="refresh-orders" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#refresh"></use></svg> Refresh orders</button>
+      </div>
+      <p id="orders-status" class="status" role="status"></p>
+      <div id="orders-list" class="orders-grid">
+        <section class="panel" aria-labelledby="active-heading">
+          <h2 id="active-heading" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#schedule"></use></svg> Active</h2>
+          <ul id="active-orders" class="order-list"></ul>
+        </section>
+        <section class="panel" aria-labelledby="past-heading">
+          <h2 id="past-heading" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#fact_check"></use></svg> Past</h2>
+          <ul id="past-orders" class="order-list"></ul>
+        </section>
+      </div>
+      <section id="order-detail" class="panel" aria-labelledby="detail-heading" hidden>
+        <h2 id="detail-heading" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#receipt_long"></use></svg> Order receipt</h2>
+        <p id="detail-status-message" class="status" role="status"></p>
+        <div id="detail-body">
+          <p class="badge badge-available" id="detail-status"></p>
+          <p id="detail-driver" hidden></p>
+          <p>Order ID: <strong id="detail-order-id"></strong></p>
+          <p>Restaurant: <span id="detail-restaurant"></span></p>
+          <p>Delivery address: <span id="detail-address"></span></p>
+          <ul id="detail-items" class="cart-items"></ul>
+          <p class="cart-summary">Saved total <strong id="detail-total"></strong></p>
+        </div>
+        <a href="orders.html" id="close-detail" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow_back"></use></svg> All orders</a>
+      </section>
+    </main>
+    <script type="module" src="orders.js"></script>
+  </body>
+</html>

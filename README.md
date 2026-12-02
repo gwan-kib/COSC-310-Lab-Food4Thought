@@ -52,6 +52,7 @@ The server starts at `http://127.0.0.1:8000`; stop it with `Ctrl+C`.
 | Customer: list, cuisine filter, details, menu | [Customer frontend](http://127.0.0.1:8000/app/) |
 | Customer: register, sign in, edit profile/address, deactivate | [Customer account](http://127.0.0.1:8000/app/account.html) |
 | Customer: add menu items, edit/clear cart, checkout, view order confirmation | [My cart](http://127.0.0.1:8000/app/cart.html) |
+| Customer: active and past orders, reopen any saved receipt (also from checkout's **View order**) | [My orders](http://127.0.0.1:8000/app/orders.html) |
 | Management: Staff sign-in | [Staff sign-in](http://127.0.0.1:8000/app/staff-sign-in.html) |
 | Management: Create restaurant | [Create restaurant](http://127.0.0.1:8000/app/create-restaurant.html) |
 | Management: Edit restaurant | Sign in as staff, select a restaurant in the [customer frontend](http://127.0.0.1:8000/app/), and follow **Edit restaurant** |
