@@ -1,0 +1,53 @@
+# Build both Food4Thought images and exercise a clean image-only deployment.
+# Browser checks use disposable Compose data and verify persistence after recreation.
+name: Docker smoke
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build images
+        run: |
+          docker build -f docs/milestone3/backend.Dockerfile -t food4thought-backend:m3-dev .
+          docker build -f docs/milestone3/frontend.Dockerfile -t food4thought-frontend:m3-dev .
+      - name: Start from a standalone Compose file
+        run: |
+          mkdir -p "$RUNNER_TEMP/f4t-compose"
+          cp docs/milestone3/compose.yaml "$RUNNER_TEMP/f4t-compose/"
+          cd "$RUNNER_TEMP/f4t-compose"
+          docker compose -p f4t-smoke config
+          docker compose -p f4t-smoke up -d --wait --no-build --pull never
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install browser verification tools
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Verify three role workflows
+        run: python docs/milestone3/smoke_test.py
+      - name: Recreate containers without resetting data
+        run: |
+          cd "$RUNNER_TEMP/f4t-compose"
+          docker compose -p f4t-smoke down
+          docker compose -p f4t-smoke up -d --wait --no-build --pull never
+      - name: Verify persisted changes
+        run: python docs/milestone3/smoke_test.py --verify-persistence
+      - name: Collect logs and remove disposable volume
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/f4t-compose/compose.yaml" ]; then
+            cd "$RUNNER_TEMP/f4t-compose"
+            docker compose -p f4t-smoke logs
+            docker compose -p f4t-smoke down -v
+          fi
