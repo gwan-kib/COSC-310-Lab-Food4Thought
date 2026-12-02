@@ -1358,3 +1358,15 @@ its pending-auth and local-only status.
 - Validation: The new API tests (14 of 17) and the browser test failed before the change and pass after it. Discovery browser tests, including the 390 px layout check, pass. A desktop screenshot was checked after widening the search row so the cuisine placeholder is not clipped. `python -m pytest -q --ignore=tests/browser` passed 928 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 94.
 - PR or commit: [PR #173](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/173), branch `feature/158-restaurant-name-search`.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+
+### Entry 101: Two-container Docker deployment (#161)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
+- Artifact: `docs/milestone3/` Dockerfiles, build-context exclusions, Compose/proxy configuration, demo launcher, smoke checker, deployment guide, and setup documentation.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Package the current frontend and backend with repeatable isolated demo data and a same-origin API.
+- Influence: Generated the Docker packaging and browser smoke checker; reused the existing demo provisioning and authentication rather than introducing new business logic.
+- Validation: Inspected the existing routes, demo provisioning, JSON store configuration, browser tests, and frontend form selectors. Docker execution and browser validation are pending; the local agent environment does not have Docker.
+- PR or commit: `bc8b4a3b8a259d287e2d67572b4950463ca5c87b`, branch `feature/161-docker-compose`.
+- Student review status: Pending student walkthrough and peer review.

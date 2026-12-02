@@ -4,6 +4,8 @@ Use this guide after the [first-time setup](FIRST_TIME_SETUP.md) has already bee
 
 This is intentionally short and only covers what the current repository needs to get back into development.
 
+For the packaged demo, use [M3 Docker setup](milestone3/DOCKER_SETUP.md) instead of the local Python workflow below.
+
 ## 1. Open the repository
 
 ```sh
