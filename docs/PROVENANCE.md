@@ -1356,8 +1356,8 @@ its pending-auth and local-only status.
 - Purpose: Implement the three read-only administrator reports defined in the M3 workflow contract.
 - Influence: Claude implemented the contract's report rules: delivered-only revenue summed in cents per restaurant; item quantities across all statuses grouped by restaurant and item ID; status counts in lifecycle order with zeros; legacy `placed` read as `pending`; ties broken by stable IDs; labels taken from the last contributing snapshot; no catalog joins and no writes. To let saved orders hold the contract's statuses, it widened `Order.status` to the M3 set (plus legacy `placed`) and added `normalized_status`, without changing how checkout saves orders or how statuses change, which remain #150/#151.
 - Validation: `tests/test_reports.py` (24 cases) failed at collection before the change and passes after it. It covers mixed statuses across two restaurants, ties, renamed snapshots, live catalog edits, a newly delivered order, empty data, no writes, 401/403 for anonymous, expired, customer and restaurant-user callers, and 500 for corrupt, missing or unknown-status data. The OpenAPI audit now lists the report routes and the widened status enum. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
-- PR or commit: Branch `feature/156-reports`; PR not yet opened.
-- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+- PR or commit: [PR #174](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/174), branch `feature/156-reports`.
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 
 ### Entry 102: My Orders page with active and past orders (#154)
 
@@ -1368,5 +1368,5 @@ its pending-auth and local-only status.
 - Purpose: Let customers follow their orders and reopen old receipts, using the existing customer order API.
 - Influence: Claude designed and built the page. It splits orders into Active (Pending through Out for delivery) and Past (Delivered, Cancelled) using the M3 contract's customer labels, with legacy `placed` shown as Pending. It shows receipts from the saved snapshot, shows the saved driver display name only when the API supplies `driver_name`, handles signed-out, empty, 401, 404, 500 and network-failure states, and links checkout confirmation to the saved order. Customer cancellation controls are not included because the cancellation API (#151) does not exist yet.
 - Validation: The six browser tests failed before the page existed and pass after it. They cover checkout → View order → My Orders, all eight statuses with another customer's order hidden, status refresh after staff progress, mocked delivery fields, empty and inactive-customer history, and signed-out, missing-order, 500 and 401 states. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
-- PR or commit: Branch `feature/154-my-orders` (built on `feature/156-reports` for the M3 statuses); PR not yet opened.
-- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+- PR or commit: [PR #175](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/175), branch `feature/154-my-orders` (built on `feature/156-reports` for the M3 statuses).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
