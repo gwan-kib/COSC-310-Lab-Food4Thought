@@ -1356,5 +1356,5 @@ its pending-auth and local-only status.
 - Purpose: Add restaurant name search alongside the existing cuisine filter, as the final project requirement asks.
 - Influence: Claude chose the matching rule (case-insensitive `casefold()` containment on the name, whole-value cuisine unchanged, both must match, blank values 422 before storage is read), implemented it in the service and route, added the UI box and status text, and wrote the tests. The existing unknown-parameter test used `name` as its example, so it now uses `sort`; the OpenAPI audit now expects `name` and `cuisine` on `GET /restaurants`.
 - Validation: The new API tests (14 of 17) and the browser test failed before the change and pass after it. Discovery browser tests, including the 390 px layout check, pass. A desktop screenshot was checked after widening the search row so the cuisine placeholder is not clipped. `python -m pytest -q --ignore=tests/browser` passed 928 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 94.
-- PR or commit: Branch `feature/158-restaurant-name-search`; PR not yet opened.
-- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+- PR or commit: [PR #173](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/173), branch `feature/158-restaurant-name-search`.
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
