@@ -1346,3 +1346,15 @@ its pending-auth and local-only status.
 - Validation: Reviewed the affected session modules and both review findings; added browser regression scenarios for legacy dual tokens, rejected credentials and successful account replacement. Runtime verification is tracked in the PR's CI; student walkthrough and peer review remain pending.
 - PR: [#172](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/172).
 - Student review status: Pending.
+
+### Entry 100: Restaurant name search (#158)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #158.
+- Artifact: `GET /restaurants` name query (`app/api/routes/restaurants.py`, `app/services/restaurant.py`), the discovery page's name box (`frontend/index.html`, `frontend/app.js`, `frontend/styles.css`), `tests/test_restaurant_search.py`, a browser regression in `tests/browser/test_frontend_browser.py`, two adjusted existing tests, README and an M1 contract note.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Add restaurant name search alongside the existing cuisine filter, as the final project requirement asks.
+- Influence: Claude chose the matching rule (case-insensitive `casefold()` containment on the name, whole-value cuisine unchanged, both must match, blank values 422 before storage is read), implemented it in the service and route, added the UI box and status text, and wrote the tests. The existing unknown-parameter test used `name` as its example, so it now uses `sort`; the OpenAPI audit now expects `name` and `cuisine` on `GET /restaurants`.
+- Validation: The new API tests (14 of 17) and the browser test failed before the change and pass after it. Discovery browser tests, including the 390 px layout check, pass. A desktop screenshot was checked after widening the search row so the cuisine placeholder is not clipped. `python -m pytest -q --ignore=tests/browser` passed 928 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 94.
+- PR or commit: Branch `feature/158-restaurant-name-search`; PR not yet opened.
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
