@@ -1356,8 +1356,8 @@ its pending-auth and local-only status.
 - Purpose: Implement the three read-only administrator reports defined in the M3 workflow contract.
 - Influence: Claude implemented the contract's report rules: delivered-only revenue summed in cents per restaurant; item quantities across all statuses grouped by restaurant and item ID; status counts in lifecycle order with zeros; legacy `placed` read as `pending`; ties broken by stable IDs; labels taken from the last contributing snapshot; no catalog joins and no writes. To let saved orders hold the contract's statuses, it widened `Order.status` to the M3 set (plus legacy `placed`) and added `normalized_status`, without changing how checkout saves orders or how statuses change, which remain #150/#151.
 - Validation: `tests/test_reports.py` (24 cases) failed at collection before the change and passes after it. It covers mixed statuses across two restaurants, ties, renamed snapshots, live catalog edits, a newly delivered order, empty data, no writes, 401/403 for anonymous, expired, customer and restaurant-user callers, and 500 for corrupt, missing or unknown-status data. The OpenAPI audit now lists the report routes and the widened status enum. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
-- PR or commit: Branch `feature/156-reports`; PR not yet opened.
-- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+- PR or commit: [PR #174](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/174), branch `feature/156-reports`.
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 
 ### Entry 103: Administrator reports page (#157)
 
@@ -1368,5 +1368,5 @@ its pending-auth and local-only status.
 - Purpose: Show the three #156 reports to administrators in the deployed app.
 - Influence: Claude built a read-only page that loads each report separately, so one failure does not hide the others. It states the delivered-only and all-statuses scopes in the headings, shows the historical labels returned by the API, keeps quantities exact, and lets 401/403 from the API decide access, shown once for the page. It handles loading, empty, signed-out, 500 and network-failure states, and adds a Reports link for administrators next to their existing Create restaurant workspace.
 - Validation: The six browser tests failed before the page existed and pass after it. They cover all three tables with historical labels and no writes, a newly delivered order after refresh, empty data with the navigation link and the existing workspace, a restaurant manager refused by the backend, a signed-out visitor with no requests, and per-report 500 plus page-wide 401. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
-- PR or commit: Branch `feature/157-admin-reports-page` (built on `feature/156-reports`); PR not yet opened.
-- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+- PR or commit: [PR #176](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/176), branch `feature/157-admin-reports-page` (built on `feature/156-reports`).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
