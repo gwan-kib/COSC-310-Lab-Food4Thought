@@ -409,3 +409,12 @@ button.restaurant[aria-current="true"] { background: var(--green-wash); border-c
   .search-field { flex-basis: 100%; }
   .menu-item-controls { align-items: flex-start; }
 }
+
+/* Administrator reports (#157): readable tables that scroll sideways on narrow screens. */
+.reports-layout .panel { margin-top: var(--space-4); overflow-x: auto; }
+.report-note { color: var(--muted); }
+.report-table { width: 100%; border-collapse: collapse; }
+.report-table th, .report-table td { text-align: start; padding: var(--space-2); border-bottom: 1px solid #d8e6dc; overflow-wrap: anywhere; }
+.report-table thead th { font-size: .9rem; }
+.report-table td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.report-table thead th:last-child { text-align: end; }
