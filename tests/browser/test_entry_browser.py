@@ -1,5 +1,7 @@
 """Exercise the sign-in-first entry and existing public navigation using isolated accounts."""
+import json
 import os
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -74,3 +76,47 @@ def test_demo_presets_on_default_entry(page, live_server):
     page.locator('[data-demo-role="customer"]').click()
     expect(page.locator("#signin-email")).to_have_value("demo@example.invalid")
     expect(page.locator("#signin-password")).to_have_value("demo-password")
+
+
+@pytest.mark.parametrize("role", ["customer_a", "restaurant_user", "administrator"])
+def test_expired_real_session_on_reentry(page, live_server, auth_accounts, role):
+    account = auth_accounts.accounts[role]
+    page.goto(live_server + "/")
+    form = page.locator("#signin-form")
+    form.get_by_label("Email").fill(account.record.email)
+    form.get_by_label("Password").fill(account.password)
+    form.get_by_role("button", name="Sign in", exact=True).click()
+    expect(form).to_be_hidden()
+
+    sessions_path = auth_accounts.paths["sessions"]
+    sessions = json.loads(sessions_path.read_text(encoding="utf-8"))
+    now = datetime.now(timezone.utc)
+    for session in sessions:
+        session["issued_at"] = (now - timedelta(hours=25)).isoformat()
+        session["expires_at"] = (now - timedelta(hours=1)).isoformat()
+    sessions_path.write_text(json.dumps(sessions), encoding="utf-8")
+
+    page.goto(live_server + "/app/")
+    expect(page.locator("#signin-form")).to_be_visible()
+    expect(page.locator("#session-status")).to_contain_text("expired")
+    assert page.page_errors == []
+
+
+def test_manager_reentry_uses_current_assignment(page, live_server, auth_accounts):
+    manager = auth_accounts.accounts["restaurant_user"]
+    page.goto(live_server + "/")
+    form = page.locator("#signin-form")
+    form.get_by_label("Email").fill(manager.record.email)
+    form.get_by_label("Password").fill(manager.password)
+    form.get_by_role("button", name="Sign in", exact=True).click()
+    expect(page).to_have_url(f"{live_server}/app/edit-restaurant.html?id=restaurant-001")
+
+    path = auth_accounts.paths["staff"]
+    staff = json.loads(path.read_text(encoding="utf-8"))
+    for record in staff:
+        if record["role"] == "restaurant_user":
+            record["restaurant_ids"] = ["restaurant-002"]
+    path.write_text(json.dumps(staff), encoding="utf-8")
+    page.goto(live_server + "/app/")
+    expect(page).to_have_url(f"{live_server}/app/edit-restaurant.html?id=restaurant-002")
+    assert page.page_errors == []
