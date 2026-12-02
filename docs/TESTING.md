@@ -50,6 +50,8 @@ The [cart/checkout browser tests](../tests/browser/test_cart_checkout_browser.py
 
 The staff sign-in browser suite covers read-only public availability, the assigned manager's two availability actions, read-only controls for known restrictions, and feedback after the backend denies an unassigned manager. Run `python -m pytest -q tests/browser/test_staff_sign_in_browser.py` with required Chromium to verify those paths.
 
+The [role navigation browser suite](../tests/browser/test_role_navigation_browser.py) covers both staff roles browsing a menu and returning to perform an allowed action, tab sign-out, wrong-role feedback, switching with an existing customer session, unassigned managers, and demo sign-in. Run `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser/test_role_navigation_browser.py` with Chromium installed.
+
 ## Write tests before implementation
 
 ### M2 contract handoff support

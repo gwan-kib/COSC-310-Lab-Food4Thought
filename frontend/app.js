@@ -5,7 +5,8 @@
 
 import { requestJson } from "./api-client.js";
 import { customerToken, customerRequest, customerError } from "./customer-session.js";
-import { staffToken } from "./staff-session.js";
+import { staffCanManage, staffRole } from "./staff-session.js";
+import "./session-navigation.js";
 import { icon, setStatus, showAvailability } from "./ui.js";
 
 class ApiError extends Error {
@@ -48,6 +49,8 @@ const detailsDescription = document.getElementById("details-description");
 const editRestaurantLink = document.getElementById("edit-restaurant-link");
 const menuStatus = document.getElementById("menu-status");
 const menuList = document.getElementById("menu-list");
+const browsingAsStaff = Boolean(staffRole());
+document.getElementById("staff-menu-help").hidden = !browsingAsStaff;
 
 // Ignore responses from requests that a newer request has already replaced.
 let listRequest = 0;
@@ -215,8 +218,10 @@ function renderRestaurant(restaurant) {
   detailsName.textContent = restaurant.name;
   detailsCuisine.replaceChildren(icon("restaurant"), restaurant.cuisine);
   detailsDescription.textContent = restaurant.description;
-  editRestaurantLink.href = `edit-restaurant.html?id=${encodeURIComponent(restaurant.id)}`;
-  editRestaurantLink.hidden = !staffToken();
+  if (staffCanManage(restaurant.id)) {
+    editRestaurantLink.href = `edit-restaurant.html?id=${encodeURIComponent(restaurant.id)}`;
+    editRestaurantLink.hidden = false;
+  }
   menuList.replaceChildren();
   setStatus(menuStatus, "Loading menu…", "loading");
   setStatus(detailsStatus, "");
@@ -304,7 +309,8 @@ function renderMenu(menu, restaurantId) {
     addButton.disabled = !menuItem.available;
     addButton.className = "primary-action";
     item.classList.toggle("unavailable", !menuItem.available);
-    controls.append(availability, addButton);
+    controls.append(availability);
+    if (!browsingAsStaff) controls.append(addButton);
     body.append(heading, description, controls);
     item.append(art, body);
     menuList.append(item);

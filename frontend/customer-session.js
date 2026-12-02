@@ -8,6 +8,16 @@ export function customerToken() {
   return sessionStorage.getItem(TOKEN_KEY);
 }
 
+export function saveCustomerToken(token) {
+  sessionStorage.setItem(TOKEN_KEY, token);
+  window.dispatchEvent(new Event("sessionchange"));
+}
+
+export function forgetCustomerToken() {
+  sessionStorage.removeItem(TOKEN_KEY);
+  window.dispatchEvent(new Event("sessionchange"));
+}
+
 export function customerRequest(path, options = {}) {
   const token = customerToken();
   const headers = { ...options.headers };
@@ -17,7 +27,7 @@ export function customerRequest(path, options = {}) {
 
 export function customerError(status, body, quantityRequest = false) {
   if (status === 401) {
-    sessionStorage.removeItem(TOKEN_KEY);
+    forgetCustomerToken();
     return "Your session is missing or expired. Sign in again from My account.";
   }
   if (status === 422) {

@@ -91,6 +91,7 @@ class LoginResponse(CustomerModel):
     access_token: str
     token_type: Literal["bearer"]
     role: Role
+    restaurant_ids: list[Text] | None = None
 
 
 class Principal(CustomerModel):

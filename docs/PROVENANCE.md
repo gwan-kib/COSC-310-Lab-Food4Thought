@@ -1322,3 +1322,27 @@ its pending-auth and local-only status.
 - Validation: Compared the revised wording with the existing AUTH_DESIGN role model and CheckoutService at `0ec5f2b`, checked both review comments, and parsed all 15 JSON examples to guard against documentation regressions. Documentation only; no runtime tests executed.
 - PR: [#171](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/171).
 - Student review status: Pending responsible-student walkthrough and teammate sign-off.
+
+### Entry 98: Role-aware sign-in and navigation (#168)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
+- Artifact: Staff and customer session/navigation modules, login response metadata, regression tests, and related documentation.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose: Keep each account in the right workspace when signing in, browsing public menus, or switching roles.
+- Influence: Codex implemented shared workspace routing, staff navigation and tab sign-out, role and assignment visibility, and role-switch and authorization regressions.
+- Validation: The [baseline Chromium run](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/46490596107) reproduced five failures, with 996 other tests passing. The implementation checks are tracked in the PR.
+- PR: [#172](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/172).
+- Student review status: Pending student walkthrough and peer review.
+
+### Entry 99: Account-selection review follow-up (#168, PR #172)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: Session navigation, shared account form, staff sign-in link, browser regressions and README.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the two account-selection review findings.
+- Influence: Clear both legacy sessions before any role-specific navigation if their order is unknown; allow explicit customer account switching while preserving the existing session until successful sign-in. Expanded the browser regression to use distinct customers and added legacy-session cases. Reconciled provenance entries with main without discarding earlier records.
+- Validation: Reviewed the affected session modules and both review findings; added browser regression scenarios for legacy dual tokens, rejected credentials and successful account replacement. Runtime verification is tracked in the PR's CI; student walkthrough and peer review remain pending.
+- PR: [#172](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/172).
+- Student review status: Pending.
