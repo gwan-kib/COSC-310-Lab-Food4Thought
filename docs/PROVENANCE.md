@@ -1358,3 +1358,16 @@ its pending-auth and local-only status.
 - Validation: The new API tests (14 of 17) and the browser test failed before the change and pass after it. Discovery browser tests, including the 390 px layout check, pass. A desktop screenshot was checked after widening the search row so the cuisine placeholder is not clipped. `python -m pytest -q --ignore=tests/browser` passed 928 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 94.
 - PR or commit: [PR #173](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/173), branch `feature/158-restaurant-name-search`.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+
+
+### Entry 101: Sign-in-first entry (#170, PR #177)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
+- Artifact: Default frontend routing, shared sign-in initialization and navigation links, session-check API and service/model, HTTP/OpenAPI and browser regression tests, setup and authentication documentation.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Open Food4Thought to sign-in by default while preserving role workspaces and public deep links.
+- Influence: Implemented the entry using the existing shared account page, separated explicit browsing from launch, reused the role-navigation implementation and added a read-only bearer session check to restore staff sessions using current assignments.
+- Validation: Inspected the merged #168 implementation and wrote regression tests before implementation. Hosted CI results are tracked on the PR; local runtime and packaged Compose checks were not run in this environment. Docker packaging is pending #161/#162.
+- PR: [#177](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/177).
+- Student review status: Pending responsible-student walkthrough and peer review.

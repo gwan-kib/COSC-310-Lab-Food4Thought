@@ -49,12 +49,13 @@ The server starts at `http://127.0.0.1:8000`; stop it with `Ctrl+C`.
 
 | Page | URL |
 | --- | --- |
-| Customer: list, name search, cuisine filter, details, menu | [Customer frontend](http://127.0.0.1:8000/app/) |
+| Default app entry: sign in, register, or resume an existing session | [Open Food4Thought](http://127.0.0.1:8000/) |
+| Public: list, name search, cuisine filter, details, menu | [Browse restaurants](http://127.0.0.1:8000/app/index.html) |
 | Customer: register, sign in, edit profile/address, deactivate | [Customer account](http://127.0.0.1:8000/app/account.html) |
 | Customer: add menu items, edit/clear cart, checkout, view order confirmation | [My cart](http://127.0.0.1:8000/app/cart.html) |
 | Management: Staff sign-in | [Staff sign-in](http://127.0.0.1:8000/app/staff-sign-in.html) |
 | Management: Create restaurant | [Create restaurant](http://127.0.0.1:8000/app/create-restaurant.html) |
-| Management: Edit restaurant | Sign in as staff, select a restaurant in the [customer frontend](http://127.0.0.1:8000/app/), and follow **Edit restaurant** |
+| Management: Edit restaurant | Sign in as staff, select a restaurant in the [Browse restaurants](http://127.0.0.1:8000/app/index.html), and follow **Edit restaurant** |
 | Interactive API documentation | [Swagger UI](http://127.0.0.1:8000/docs) |
 | Generated API schema | [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) |
 
@@ -64,7 +65,7 @@ For the customer-to-order flow, sign in through **My account**, return to a rest
 
 Follow **Create restaurant**, enter name, cuisine, and description, then submit. Success offers **View restaurant**. Validation/server errors preserve entered values. If creation times out or its response is lost, check **Browse restaurants** before submitting again: the server may have saved the record, and retrying can create duplicates. The form does not retry automatically. To edit an existing restaurant, sign in as staff, select the restaurant under **Browse restaurants**, and follow **Edit restaurant**. The form loads the current name, cuisine, and description, sends only changed fields with `PATCH /restaurants/{restaurant_id}`, and links back to the updated details. Validation errors preserve input. If the response is lost, check the details page before retrying. The historical M1 form workflow now requires the staff authorization described below.
 
-**My account** routes ordinary sign-ins and local demo presets by role. An administrator opens **Create restaurant**. A manager opens their first assigned restaurant or sees guidance if none is assigned. **Staff sign in** is a separate entry for managers and administrators. On **Browse restaurants**, staff can read menus and use the header to return to their workspace. Managers can also open **Edit restaurant** on a restaurant assigned to them and change availability in **Menu availability**. **Switch account** opens the shared sign-in page. A successful account switch replaces the previous login in the tab, and **Sign out** clears the local session. If an older tab contains both a staff and customer login, both are cleared and a fresh sign-in is required. A rejected customer login on the staff form leaves the current session intact; **Customer sign in** opens a form for explicitly choosing a different account. The backend verifies authorization and current assignments on every management write. Staff sign-out clears browser storage while the bearer session expires on the server after 24 hours.
+The default entry at `/` or `/app/` opens the shared sign-in form. An existing customer session resumes the account page; an existing staff session is checked against the API and resumes the current assigned workspace. Missing or expired sessions prompt sign-in. **Browse restaurants** explicitly opens `/app/index.html`; old `/app/#/restaurants/{id}` links still open the menu. **My account** routes ordinary sign-ins and local demo presets by role. An administrator opens **Create restaurant**. A manager opens their first assigned restaurant or sees guidance if none is assigned. **Staff sign in** is a separate entry for managers and administrators. On **Browse restaurants**, staff can read menus and use the header to return to their workspace. Managers can also open **Edit restaurant** on a restaurant assigned to them and change availability in **Menu availability**. **Switch account** opens the shared sign-in page. A successful account switch replaces the previous login in the tab, and **Sign out** clears the local session. If an older tab contains both a staff and customer login, both are cleared and a fresh sign-in is required. A rejected customer login on the staff form leaves the current session intact; **Customer sign in** opens a form for explicitly choosing a different account. The backend verifies authorization and current assignments on every management write. Staff sign-out clears browser storage while the bearer session expires on the server after 24 hours.
 
 ## API endpoints
 
@@ -80,6 +81,7 @@ Follow **Create restaurant**, enter name, cuisine, and description, then submit.
 | `PATCH /restaurants/{restaurant_id}/menu/items/{item_id}` | Update supplied menu-item fields |
 | `POST /customers` | Register a customer (name, email, delivery address, password) |
 | `POST /auth/login` | Sign in; returns a bearer token valid for 24 hours |
+| `GET /auth/session` | Check a bearer session and read its current role and manager assignments |
 | `GET /customers/me` | Read the signed-in customer's profile (`Authorization: Bearer <token>`) |
 | `PATCH /customers/me` | Update the signed-in customer's name and/or delivery address |
 | `POST /customers/me/deactivate` | Deactivate the signed-in account (it can still sign in and read, but not change the cart) |
