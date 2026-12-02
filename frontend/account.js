@@ -3,7 +3,7 @@
 import { setStatus } from "./ui.js";
 import { requestJson } from "./api-client.js";
 import { customerToken, forgetCustomerToken, saveCustomerToken } from "./customer-session.js";
-import { forgetStaffToken, openStaffWorkspace, validLoginResponse } from "./staff-session.js";
+import { forgetStaffToken, openStaffWorkspace, staffToken, validLoginResponse } from "./staff-session.js";
 import { ambiguousSession } from "./session-navigation.js";
 
 const signedOut = document.getElementById("signed-out");
@@ -18,6 +18,7 @@ const signOutButton = document.getElementById("signout-button");
 const pendingForms = new Set();
 
 const params = new URLSearchParams(window.location.search);
+const entryPage = window.location.pathname.endsWith("/app/");
 let switchingAccount = params.get("switch") === "1";
 let token = customerToken();
 let customer = null;
@@ -318,7 +319,7 @@ signInForm.addEventListener("submit", async event => {
       forgetStaffToken();
       saveCustomerToken(token);
       switchingAccount = false;
-      if (params.has("switch") || params.has("session")) {
+      if (entryPage || params.has("switch") || params.has("session")) {
         window.history.replaceState(null, "", "account.html");
       }
       setStatus(sessionStatus, "Signed in.", "success");
@@ -446,18 +447,57 @@ signOutButton.addEventListener("click", () => {
   }
 });
 
-// A failed module import leaves sensitive forms disabled and unable to submit.
-signInForm.querySelector("fieldset").disabled = false;
-registerForm.querySelector("fieldset").disabled = false;
+async function initialize() {
+  // Older restaurant links used the app entry path with a hash. Keep them public.
+  if (entryPage && window.location.hash.startsWith("#/restaurants/")) {
+    window.location.replace("index.html" + window.location.hash);
+    return;
+  }
+  if (entryPage && !ambiguousSession && token) {
+    // The existing account page validates the customer session on profile load.
+    window.location.replace("account.html");
+    return;
+  }
 
-showSession();
-if (switchingAccount && token) {
-  sessionStatus.textContent = "Sign in to switch accounts. Your current account stays signed in until sign-in succeeds.";
-} else if (token) {
-  void loadProfile(true);
-} else {
-  sessionStatus.textContent = ambiguousSession || params.get("session") === "ambiguous"
-    ? "More than one previous login was found. Sign in again to choose your account."
-    : "Sign in or create an account below.";
+  let entryMessage = "";
+  const savedStaffToken = staffToken();
+  if (entryPage && !ambiguousSession && savedStaffToken) {
+    signedOut.hidden = true;
+    sessionStatus.textContent = "Checking your session…";
+    try {
+      const result = await requestJson("/auth/session", {
+        headers: { Authorization: `Bearer ${savedStaffToken}` },
+      });
+      if (staffToken() !== savedStaffToken) return;
+      if (result.ok && ["administrator", "restaurant_user"].includes(result.body?.role)) {
+        openStaffWorkspace({ ...result.body, access_token: savedStaffToken });
+        return;
+      }
+      if (result.status === 401 || (result.ok && result.body?.role === "customer")) {
+        forgetStaffToken();
+        entryMessage = "Your session is invalid or expired. Sign in again.";
+      } else {
+        entryMessage = "Could not check your session. Reload to retry, or sign in again.";
+      }
+    } catch {
+      entryMessage = "Could not check your session. Reload to retry, or sign in again.";
+    }
+  }
+
+  // A failed module import leaves sensitive forms disabled and unable to submit.
+  signInForm.querySelector("fieldset").disabled = false;
+  registerForm.querySelector("fieldset").disabled = false;
+
+  showSession();
+  if (switchingAccount && token) {
+    sessionStatus.textContent = "Sign in to switch accounts. Your current account stays signed in until sign-in succeeds.";
+  } else if (token) {
+    void loadProfile(true);
+  } else {
+    sessionStatus.textContent = ambiguousSession || params.get("session") === "ambiguous"
+      ? "More than one previous login was found. Sign in again to choose your account."
+      : entryMessage || "Sign in or create an account below.";
+  }
+  void loadDemoAccounts();
 }
-void loadDemoAccounts();
+void initialize();

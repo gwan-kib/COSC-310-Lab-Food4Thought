@@ -11,7 +11,7 @@ from app.core.security import (
 )
 from app.repositories.customer import CustomerDataError, CustomerRepository, SessionRepository
 from app.repositories.staff import StaffDataError, StaffRepository
-from app.schemas.customer import LoginRequest, LoginResponse, Principal, SessionRecord
+from app.schemas.customer import LoginRequest, LoginResponse, Principal, SessionRecord, SessionView
 
 SESSION_LIFETIME = timedelta(hours=24)
 
@@ -62,6 +62,14 @@ class AuthService:
         return LoginResponse(
             access_token=token, token_type="bearer", role=role, restaurant_ids=restaurant_ids,
         )
+
+    def session_view(self, principal: Principal) -> SessionView:
+        if principal.role == "restaurant_user":
+            staff = self.staff.get_staff(principal.account_id)
+            if staff is None or staff.role != principal.role:
+                raise AuthenticationRequiredError()
+            return SessionView(role=principal.role, restaurant_ids=staff.restaurant_ids)
+        return SessionView(role=principal.role)
 
     def resolve(self, token: str, now: datetime) -> Principal:
         session = self.sessions.find(token_digest(token))
