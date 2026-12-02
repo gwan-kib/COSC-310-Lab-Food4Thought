@@ -11,6 +11,18 @@ from app.core.pricing import Money, cents, line_total, sum_line_totals
 Identifier = Annotated[str, StringConstraints(min_length=1)]
 Revision = Annotated[int, Field(ge=0)]
 
+# M3 lifecycle states in display order (docs/milestone3/M3_WORKFLOW_CONTRACT.md).
+# Saved M2 orders say `placed`, which readers treat as `pending`.
+LIFECYCLE_STATUSES = ("pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled")
+OrderStatus = Literal[
+    "placed", "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled",
+]
+
+
+def normalized_status(status: str) -> str:
+    """The M3 status for a saved order: legacy `placed` reads as `pending`."""
+    return "pending" if status == "placed" else status
+
 
 class OrderModel(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
@@ -45,7 +57,7 @@ class Order(OrderModel):
     source_cart_id: Identifier
     source_cart_revision: Revision
     delivery_address: Identifier
-    status: Literal["placed"]
+    status: OrderStatus
     items: Annotated[
         tuple[PurchasedItem, ...],
         BeforeValidator(lambda items: tuple(items) if isinstance(items, list) else items),
