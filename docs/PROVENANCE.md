@@ -1425,7 +1425,7 @@ its pending-auth and local-only status.
 
 - Review follow-up (PR #177, 2026-12-03, ChatGPT, AI-GENERATED): Addressed the two navigation regressions reported by Thomas Chen. Artifacts: `frontend/account.js`, `frontend/staff-session.js`, and `tests/browser/test_entry_browser.py`. Added an entry-page hashchange handler and reused legacy forwarding after a pending staff-session check; automatic restoration replaces the redirecting history entry, while explicit sign-ins retain ordinary navigation. Added a same-tab bookmark regression and Back-navigation regressions for managers and administrators. Validation: inspected the existing entry/navigation code and reviewer reproductions; new runtime verification is tracked by hosted CI. Student walkthrough and peer review remain pending.
 
-### Entry 108: Stop hung CI test runs early with a stack dump
+### Entry 110: Stop hung CI test runs early with a stack dump
 
 - Student(s): Sreeram Nara (`SreeramNara`).
 - Artifact: the test step in `.github/workflows/ci.yml` and the CI note in `docs/TESTING.md`.
