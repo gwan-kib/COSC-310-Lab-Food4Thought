@@ -65,17 +65,23 @@ class RestaurantService:
         if restaurant_id not in account.restaurant_ids:
             raise PermissionDenied()
 
-    def list_restaurants(self, cuisine: str | None = None) -> list[Restaurant]:
-        """Return restaurants in stored order, optionally only one cuisine.
+    def list_restaurants(
+        self, cuisine: str | None = None, *, name: str | None = None
+    ) -> list[Restaurant]:
+        """Return restaurants in stored order, optionally narrowed by cuisine and name.
 
-        Matching compares the whole value case-insensitively; casefold() also
-        handles letters such as "ß" that lower() leaves unchanged.
+        Cuisine must match the whole value; name may match any part of the name
+        (#158). Both compare case-insensitively with casefold(), which also handles
+        letters such as "ß" that lower() leaves unchanged, and both must match.
         """
         restaurants = self.repository.list_restaurants()
-        if cuisine is None:
-            return restaurants
-        wanted = cuisine.strip().casefold()
-        return [r for r in restaurants if r.cuisine.casefold() == wanted]
+        if cuisine is not None:
+            wanted = cuisine.strip().casefold()
+            restaurants = [r for r in restaurants if r.cuisine.casefold() == wanted]
+        if name is not None:
+            fragment = name.strip().casefold()
+            restaurants = [r for r in restaurants if fragment in r.name.casefold()]
+        return restaurants
 
     def get_restaurant(self, restaurant_id: str) -> Restaurant:
         record = self.repository.get_record(restaurant_id)

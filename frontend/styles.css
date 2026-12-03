@@ -240,7 +240,7 @@ button:disabled, input:disabled, textarea:disabled {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.filter { flex: 0 1 27rem; }
+.filter { flex: 0 1 44rem; }
 .search-field { position: relative; flex: 1 1 10rem; min-width: 0; }
 .search-field .icon { position: absolute; inset-inline-start: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--forest); pointer-events: none; }
 input, textarea {

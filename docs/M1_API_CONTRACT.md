@@ -35,6 +35,8 @@ One cuisine filter satisfies the search-or-filter choice described in #32 withou
 
 `cuisine` is the only supported filter in this contract. Pagination, ranking, free-text search, and extra query-driven behavior are not introduced here. Unrecognized query parameters retain FastAPI's existing ignored-parameter behavior; they do not become filters.
 
+**Later change (M3, [#158](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/158)):** `GET /restaurants` also accepts an optional `name` query. It strips surrounding whitespace and matches restaurants whose name contains that text, comparing with `casefold()`. With `cuisine`, a restaurant must match both. A blank `name` returns `422` before storage is read; no match returns `[]`. The cuisine rules above are unchanged.
+
 ## Pydantic model responsibilities
 
 Keep models in the existing `app/schemas/` layer. Names below are the adopted shared names and are now implemented. The ownership notes preserve how #35 established the shared foundation for dependent features.

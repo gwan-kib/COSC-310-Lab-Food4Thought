@@ -91,6 +91,29 @@ def test_filtered_legacy_menu_shows_decimal_prices_without_writing(
     assert page.page_errors == []
 
 
+def test_name_search_combines_with_the_cuisine_filter_and_clears(page, live_server):
+    # #158: search by part of the name, narrow by cuisine, then clear both.
+    page.goto(f"{live_server}/app/")
+    expect(_restaurant_buttons(page)).to_have_count(2)
+
+    page.get_by_label("Restaurant name").fill("slice")
+    page.get_by_role("button", name="Filter").click()
+    expect(_restaurant_buttons(page)).to_have_count(1)
+    expect(_restaurant_buttons(page)).to_contain_text("Harbour Slice")
+    expect(page.locator("#list-status")).to_contain_text("slice")
+
+    page.get_by_label("Cuisine").fill("japanese")
+    page.get_by_role("button", name="Filter").click()
+    expect(_restaurant_buttons(page)).to_have_count(0)
+    expect(page.locator("#list-status")).to_contain_text("No restaurants match")
+
+    page.get_by_role("button", name="Clear").click()
+    expect(_restaurant_buttons(page)).to_have_count(2)
+    expect(page.get_by_label("Restaurant name")).to_have_value("")
+    expect(page.get_by_label("Cuisine")).to_have_value("")
+    assert page.page_errors == []
+
+
 def test_clearing_selection_ignores_late_detail_responses(page, live_server):
     # Hold the detail and menu responses until after the selection is cleared.
     held = []
@@ -163,7 +186,7 @@ def test_long_api_text_stays_within_a_phone_viewport(page, live_server, isolated
 
     document_width = page.evaluate("document.documentElement.scrollWidth")
     assert document_width <= 390
-    for selector in ("#cuisine-input", "#filter-form button[type=submit]", ".price"):
+    for selector in ("#name-input", "#cuisine-input", "#filter-form button[type=submit]", ".price"):
         box = page.locator(selector).first.bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 390, selector
 
