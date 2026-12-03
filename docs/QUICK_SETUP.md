@@ -133,7 +133,7 @@ To sign in as a restaurant user or administrator, create the account after setti
 python -m app.scripts.run_demo
 ```
 
-Open [My account](http://127.0.0.1:8000/app/account.html), choose **Demo customer**, **Demo manager**, or **Demo administrator**, then click **Sign in**. Run the same command after stopping the demo to reuse `.demo-data/`. See [first-time demo setup](FIRST_TIME_SETUP.md#run-with-reusable-demo-accounts) for role destinations and signup rehearsal.
+Open [My account](http://127.0.0.1:8000/app/account.html), choose **Demo customer**, **Demo manager**, or **Demo administrator**, then click **Sign in**. Run the same command after stopping the demo to reuse `.demo-data/`, or delete that directory first to restore the seeded starting data. See [first-time demo setup](FIRST_TIME_SETUP.md#run-with-reusable-demo-accounts) for role destinations and signup rehearsal.
 
 ## Short version
 

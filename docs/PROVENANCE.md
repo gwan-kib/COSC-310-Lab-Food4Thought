@@ -1382,3 +1382,15 @@ its pending-auth and local-only status.
 - Validation: `tests/test_deliveries.py` (55 cases) failed before the implementation (55 failed) and passes after. It covers the roster, creation, repeats, non-Ready states, missing and other-restaurant orders, driver assignment, replacement conflicts, unknown drivers, invalid bodies, a roster rename, the customer view, 401/403 for every route, a removed assignment, reload, a failed replacement and contradictory stored records. Existing order, checkout, report and OpenAPI tests were updated for the `OrderView` fields. `python -m pytest -q --ignore=tests/browser` passed 993 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
 - PR or commit: Branch `feature/152-deliveries` (built on `feature/156-reports` for the M3 statuses).
 - Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+
+### Entry 105: M3 demonstration data (#162)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #162.
+- Artifact: the demo-order seeding in `app/scripts/run_demo.py`, `tests/test_demo_data.py`, `docs/milestone3/DEMO_DATA.md`, and the demo notes in FIRST_TIME_SETUP and QUICK_SETUP.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Give a fresh demo (local or Docker) the starting data the five M3 scenarios need, with a documented reset.
+- Influence: Claude added six seeded orders for the demo customer, covering Delivered (with an older price and address), Cancelled, a second restaurant, Picked Up, Ready and Pending. They are saved through the normal order repository only when the demo directory has no order store yet. Claude also wrote the data and scenario guide. It builds on the #141 demo accounts and the #152 roster; packaging the roster into the Docker image depends on #161.
+- Validation: `tests/test_demo_data.py` (6 cases): the four seeding tests failed before the change and all pass after. `python -m pytest -q --ignore=tests/browser` passed 1016. No Docker run was possible in this environment.
+- PR or commit: Branch `feature/162-demo-data` (built on `feature/152-deliveries`).
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
