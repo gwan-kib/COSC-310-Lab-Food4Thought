@@ -19,6 +19,7 @@ Accessible form controls and status messages keep cart changes and recovery expl
         <a href="./" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#restaurant"></use></svg> Browse restaurants</a>
         <a href="account.html" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#person"></use></svg> My account</a>
         <a href="cart.html" aria-current="page" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#shopping_bag"></use></svg> My cart</a>
+        <a href="orders.html" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#receipt_long"></use></svg> My orders</a>
       </nav>
     </header>
     <main id="main-content" tabindex="-1" class="management-layout cart-layout">
@@ -47,11 +48,12 @@ Accessible form controls and status messages keep cart changes and recovery expl
       </section>
       <section id="order-confirmation" class="panel" aria-labelledby="order-heading" hidden>
         <h2 id="order-heading" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#check_circle"></use></svg> Order saved</h2>
-        <p id="order-state" class="badge badge-available" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#check_circle"></use></svg> Placed</p>
+        <p id="order-state" class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#check_circle"></use></svg> <span id="order-state-label"></span></p>
         <p>Order ID: <strong id="order-id"></strong></p>
         <p id="order-restaurant"></p>
         <ul id="order-items" class="cart-items"></ul>
         <p class="cart-summary">Saved total <strong id="order-total"></strong></p>
+        <a id="view-order" class="with-icon" href="orders.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#receipt_long"></use></svg> View order</a>
       </section>
       <section id="checkout-help" class="panel" aria-label="Checkout recovery" hidden>
         <p id="checkout-status" class="status" role="status"></p>

@@ -151,13 +151,15 @@ an ID the client can change. The only client-supplied IDs are order IDs and rest
 holds this table as code (`MATRIX`) and fails if any documented operation is missing from it,
 so every new route needs an explicit decision. For every protected operation it sends direct
 requests with no token, a made-up token and an expired token (401), with each role that is not
-allowed (403, no store changes), and with the allowed role (not 401/403). It also checks that
-an inactive customer keeps read access but every write returns 403 `Customer is inactive`, and
+allowed (403, no store changes). For the allowed role it first creates the state the call needs
+(a cart, a line, a delivery, valid sign-in details), then checks the documented success status
+and the response body. It also checks that an inactive customer can still read (successfully and
+without writing) but every write returns 403 `Customer is inactive`, and
 that a manager is refused at an unassigned restaurant, including straight after the assignment
 is removed from an existing session. Another customer's order IDs are covered by
 [`test_customer_resource_protection.py`](../tests/test_customer_resource_protection.py), and other-restaurant orders by
 [`test_deliveries.py`](../tests/test_deliveries.py). No gaps were found in the routes on `main` plus #152. The fulfillment
-routes from #151/#153 and the session check from #177 must be added to `MATRIX` when they merge.
+routes from #151/#153 and the session check from #177 must be added to `MATRIX` and `SUCCESS` when they merge, with their cross-restaurant order and delivery IDs; #160 stays open until that is done. Every no-change check also covers the read-only driver roster.
 
 **M1 compatibility:** paths, request bodies and responses of the eight M1 operations do
 not change. The four management writes now require a staff token. That is a breaking
