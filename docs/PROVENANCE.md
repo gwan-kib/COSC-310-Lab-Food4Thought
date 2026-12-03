@@ -1358,6 +1358,7 @@ its pending-auth and local-only status.
 - Validation: `tests/test_reports.py` (24 cases) failed at collection before the change and passes after it. It covers mixed statuses across two restaurants, ties, renamed snapshots, live catalog edits, a newly delivered order, empty data, no writes, 401/403 for anonymous, expired, customer and restaurant-user callers, and 500 for corrupt, missing or unknown-status data. The OpenAPI audit now lists the report routes and the widened status enum. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
 - PR or commit: [PR #174](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/174), branch `feature/156-reports`.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #174, 2026-12-02, Claude): added a store with a nonzero count for every lifecycle state (including Confirmed and Ready, and `pending` beside legacy `placed`) and a counting repository proving each report reads the order store exactly once. Test-only change; `tests/test_reports.py` passes 27. Student review of this follow-up: pending.
 
 ### Entry 103: Administrator reports page (#157)
 
