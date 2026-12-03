@@ -152,6 +152,23 @@ def test_status_counts_list_every_lifecycle_state_in_order_with_legacy_placed_as
     ]
 
 
+def test_status_counts_are_nonzero_for_every_lifecycle_state(client, m2_store_paths, admin):
+    # The shared fixture leaves Confirmed and Ready at zero, so this store has every state,
+    # including a genuine `pending` next to a legacy `placed`, to prove each one is counted.
+    statuses = ["placed", "pending", "confirmed", "confirmed", "preparing", "ready", "ready",
+                "ready", "picked_up", "delivered", "cancelled"]
+    orders = [_order(f"s{i}", status, "restaurant-001", "Cedar Bowl", [("item-001", "Bowl", 1, "5.00")])
+              for i, status in enumerate(statuses)]
+    m2_store_paths["orders"].write_text(json.dumps(orders), encoding="utf-8")
+
+    assert _get(client, COUNTS, admin) == [
+        {"status": "pending", "count": 2}, {"status": "confirmed", "count": 2},
+        {"status": "preparing", "count": 1}, {"status": "ready", "count": 3},
+        {"status": "picked_up", "count": 1}, {"status": "delivered", "count": 1},
+        {"status": "cancelled", "count": 1},
+    ]
+
+
 # Empty data, live data independence, no writes
 
 
@@ -222,8 +239,28 @@ def test_reports_are_documented_as_administrator_only():
         assert "administrator" in operation["description"].lower()
 
 
-def test_service_reads_one_snapshot(saved_orders):
-    report = ReportService(OrderRepository(saved_orders))
+class _CountingOrders(OrderRepository):
+    """The real repository, counting how many times a report reads the order store."""
 
-    assert [row.revenue for row in report.restaurant_revenue()] == ["30.00", "30.00"]
-    assert report.order_counts_by_status()[0].count == 1
+    def __init__(self, path):
+        super().__init__(path)
+        self.reads = 0
+
+    def list_orders(self):
+        self.reads += 1
+        return super().list_orders()
+
+
+@pytest.mark.parametrize(("report", "field", "expected"), [
+    ("restaurant_revenue", "revenue", ["30.00", "30.00"]),
+    ("most_ordered_items", "quantity", [5, 4, 4, 3]),
+    ("order_counts_by_status", "count", [1, 0, 1, 0, 1, 3, 1]),
+])
+def test_each_report_reads_the_order_store_exactly_once(saved_orders, report, field, expected):
+    # One read per report means each result is computed from a single consistent snapshot.
+    orders = _CountingOrders(saved_orders)
+
+    rows = getattr(ReportService(orders), report)()
+
+    assert orders.reads == 1
+    assert [getattr(row, field) for row in rows] == expected
