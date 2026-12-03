@@ -447,12 +447,17 @@ signOutButton.addEventListener("click", () => {
   }
 });
 
+// Older restaurant links may arrive on initial load or as a fragment-only navigation.
+function forwardLegacyRestaurantLink() {
+  if (!entryPage || !window.location.hash.startsWith("#/restaurants/")) return false;
+  window.location.replace("index.html" + window.location.hash);
+  return true;
+}
+
+if (entryPage) window.addEventListener("hashchange", forwardLegacyRestaurantLink);
+
 async function initialize() {
-  // Older restaurant links used the app entry path with a hash. Keep them public.
-  if (entryPage && window.location.hash.startsWith("#/restaurants/")) {
-    window.location.replace("index.html" + window.location.hash);
-    return;
-  }
+  if (forwardLegacyRestaurantLink()) return;
   if (entryPage && !ambiguousSession && token) {
     // The existing account page validates the customer session on profile load.
     window.location.replace("account.html");
@@ -468,9 +473,11 @@ async function initialize() {
       const result = await requestJson("/auth/session", {
         headers: { Authorization: `Bearer ${savedStaffToken}` },
       });
+      // A public bookmark may have arrived while the session request was pending.
+      if (forwardLegacyRestaurantLink()) return;
       if (staffToken() === savedStaffToken) {
         if (result.ok && ["administrator", "restaurant_user"].includes(result.body?.role)) {
-          openStaffWorkspace({ ...result.body, access_token: savedStaffToken });
+          openStaffWorkspace({ ...result.body, access_token: savedStaffToken }, null, { replace: true });
           return;
         }
         if (result.status === 401 || (result.ok && result.body?.role === "customer")) {

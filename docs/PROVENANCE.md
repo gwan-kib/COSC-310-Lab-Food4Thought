@@ -1422,3 +1422,5 @@ its pending-auth and local-only status.
 - Validation: Reviewed the session helpers and merged report changes; hosted CI is required for runtime verification. Docker integration is tracked in PR #178.
 - PR: [#177](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/177).
 - Student review status: Pending student walkthrough and peer review.
+
+- Review follow-up (PR #177, 2026-12-03, ChatGPT, AI-GENERATED): Addressed the two navigation regressions reported by Thomas Chen. Artifacts: `frontend/account.js`, `frontend/staff-session.js`, and `tests/browser/test_entry_browser.py`. Added an entry-page hashchange handler and reused legacy forwarding after a pending staff-session check; automatic restoration replaces the redirecting history entry, while explicit sign-ins retain ordinary navigation. Added a same-tab bookmark regression and Back-navigation regressions for managers and administrators. Validation: inspected the existing entry/navigation code and reviewer reproductions; new runtime verification is tracked by hosted CI. Student walkthrough and peer review remain pending.
