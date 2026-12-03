@@ -41,6 +41,7 @@ MANAGEMENT_PERMISSION_RESPONSES = {
 
 # A supplied filter must contain more than whitespace; blank values are a 422.
 CuisineFilter = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+NameSearch = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 def get_restaurant_service() -> RestaurantService:
@@ -83,9 +84,11 @@ def management_errors():
     "/restaurants",
     summary="List restaurants",
     description=(
-        "Return the persisted restaurant list in stored order. Supply `cuisine` to "
-        "return only restaurants whose whole cuisine matches, ignoring case and "
-        "surrounding whitespace; no match returns an empty list."
+        "Return the persisted restaurant list in stored order. Supply `name` to "
+        "return only restaurants whose name contains that text, and `cuisine` to "
+        "return only restaurants whose whole cuisine matches; both ignore case and "
+        "surrounding whitespace, and together a restaurant must match both. No match "
+        "returns an empty list."
     ),
     response_model=list[Restaurant],
     responses={
@@ -103,9 +106,19 @@ def list_restaurants(
             ),
         ),
     ] = None,
+    name: Annotated[
+        NameSearch | None,
+        Query(
+            description=(
+                "Optional name search, case-insensitive, matching any part of the "
+                "restaurant name, for example `bowl` finds `Cedar Bowl`. Empty or "
+                "whitespace-only values are rejected."
+            ),
+        ),
+    ] = None,
 ) -> list[Restaurant]:
     try:
-        return service.list_restaurants(cuisine)
+        return service.list_restaurants(cuisine, name=name)
     except RestaurantDataError as exc:
         raise HTTPException(
             status_code=500, detail="Restaurant data is unavailable"

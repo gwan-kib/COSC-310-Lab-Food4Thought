@@ -38,7 +38,11 @@ data through the API.
         <section class="discovery-list" aria-labelledby="list-heading">
           <div class="list-heading">
             <h2 id="list-heading" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#storefront"></use></svg> Restaurants</h2>
-            <form id="filter-form" class="filter" role="search" aria-label="Filter restaurants">
+            <form id="filter-form" class="filter" role="search" aria-label="Search and filter restaurants">
+              <label class="visually-hidden" for="name-input">Restaurant name</label>
+              <div class="search-field"><svg class="icon" aria-hidden="true"><use href="icons.svg#search"></use></svg>
+                <input id="name-input" name="name" type="search" placeholder="Search by name" />
+              </div>
               <label class="visually-hidden" for="cuisine-input">Cuisine</label>
               <div class="search-field"><svg class="icon" aria-hidden="true"><use href="icons.svg#search"></use></svg>
                 <input id="cuisine-input" name="cuisine" type="search" placeholder="Filter by cuisine" />

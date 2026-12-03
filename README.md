@@ -49,7 +49,7 @@ The server starts at `http://127.0.0.1:8000`; stop it with `Ctrl+C`.
 
 | Page | URL |
 | --- | --- |
-| Customer: list, cuisine filter, details, menu | [Customer frontend](http://127.0.0.1:8000/app/) |
+| Customer: list, name search, cuisine filter, details, menu | [Customer frontend](http://127.0.0.1:8000/app/) |
 | Customer: register, sign in, edit profile/address, deactivate | [Customer account](http://127.0.0.1:8000/app/account.html) |
 | Customer: add menu items, edit/clear cart, checkout, view order confirmation | [My cart](http://127.0.0.1:8000/app/cart.html) |
 | Customer: active and past orders, reopen any saved receipt (also from checkout's **View order**) | [My orders](http://127.0.0.1:8000/app/orders.html) |
@@ -72,7 +72,7 @@ Follow **Create restaurant**, enter name, cuisine, and description, then submit.
 | Method and path | Purpose |
 | --- | --- |
 | `GET /health` | Liveness check; HTTP 200 with `{"status":"ok"}` |
-| `GET /restaurants` | List restaurants; optional `?cuisine=japanese` filter |
+| `GET /restaurants` | List restaurants; optional `?name=bowl` (part of the name) and `?cuisine=japanese` (whole cuisine), both case-insensitive and combinable |
 | `GET /restaurants/{restaurant_id}` | Retrieve restaurant details |
 | `GET /restaurants/{restaurant_id}/menu` | Retrieve a restaurant's menu and items |
 | `POST /restaurants` | Create a restaurant |
