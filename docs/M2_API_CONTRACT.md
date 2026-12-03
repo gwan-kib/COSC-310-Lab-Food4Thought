@@ -629,3 +629,8 @@ audit. The original #77 adoption/review checklist above remains open
 where its evidence is still missing. Required-browser CI, human peer review,
 student explanation and merge are separate gates; do not infer them from a
 document or a newly opened PR.
+
+
+### M3 additive session check (#170)
+
+`GET /auth/session` is a bearer-protected, read-only endpoint for session restoration. It returns 200 with `SessionView` (`role`, plus current `restaurant_ids` for managers only), 401 for missing/invalid/expired identity, or 500 for storage failure. It changes no M2 route or response and does not issue a new token. See [Authentication design](AUTH_DESIGN.md).

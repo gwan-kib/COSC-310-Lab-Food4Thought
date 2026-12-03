@@ -4,7 +4,7 @@ Verify that a caller can send an authorization header alongside the JSON default
 
 
 def test_request_json_forwards_authorization_header(page, live_server):
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
 
     with page.expect_response(f"{live_server}/health") as observed:
         result = page.evaluate("""async () => {
