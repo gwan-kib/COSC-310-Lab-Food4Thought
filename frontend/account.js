@@ -3,7 +3,7 @@
 import { setStatus } from "./ui.js";
 import { requestJson } from "./api-client.js";
 import { customerToken, forgetCustomerToken, saveCustomerToken } from "./customer-session.js";
-import { forgetStaffToken, openStaffWorkspace, validLoginResponse } from "./staff-session.js";
+import { forgetStaffToken, openStaffWorkspace, staffToken, validLoginResponse } from "./staff-session.js";
 import { ambiguousSession } from "./session-navigation.js";
 
 const signedOut = document.getElementById("signed-out");
@@ -18,6 +18,7 @@ const signOutButton = document.getElementById("signout-button");
 const pendingForms = new Set();
 
 const params = new URLSearchParams(window.location.search);
+const entryPage = window.location.pathname.endsWith("/app/");
 let switchingAccount = params.get("switch") === "1";
 let token = customerToken();
 let customer = null;
@@ -318,7 +319,7 @@ signInForm.addEventListener("submit", async event => {
       forgetStaffToken();
       saveCustomerToken(token);
       switchingAccount = false;
-      if (params.has("switch") || params.has("session")) {
+      if (entryPage || params.has("switch") || params.has("session")) {
         window.history.replaceState(null, "", "account.html");
       }
       setStatus(sessionStatus, "Signed in.", "success");
@@ -446,13 +447,59 @@ signOutButton.addEventListener("click", () => {
   }
 });
 
-// A failed module import leaves sensitive forms disabled and unable to submit.
-signInForm.querySelector("fieldset").disabled = false;
-registerForm.querySelector("fieldset").disabled = false;
-
-if (window.location.pathname.endsWith("/app/") && window.location.hash.startsWith("#/restaurants/")) {
+// Older restaurant links may arrive on initial load or as a fragment-only navigation.
+function forwardLegacyRestaurantLink() {
+  if (!entryPage || !window.location.hash.startsWith("#/restaurants/")) return false;
   window.location.replace("index.html" + window.location.hash);
-} else {
+  return true;
+}
+
+if (entryPage) window.addEventListener("hashchange", forwardLegacyRestaurantLink);
+
+async function initialize() {
+  if (forwardLegacyRestaurantLink()) return;
+  if (entryPage && !ambiguousSession && token) {
+    // The existing account page validates the customer session on profile load.
+    window.location.replace("account.html");
+    return;
+  }
+
+  let entryMessage = "";
+  const savedStaffToken = staffToken();
+  if (entryPage && !ambiguousSession && savedStaffToken) {
+    signedOut.hidden = true;
+    sessionStatus.textContent = "Checking your session…";
+    try {
+      const result = await requestJson("/auth/session", {
+        headers: { Authorization: `Bearer ${savedStaffToken}` },
+      });
+      // A public bookmark may have arrived while the session request was pending.
+      if (forwardLegacyRestaurantLink()) return;
+      if (staffToken() === savedStaffToken) {
+        if (result.ok && ["administrator", "restaurant_user"].includes(result.body?.role)) {
+          openStaffWorkspace({ ...result.body, access_token: savedStaffToken }, null, { replace: true });
+          return;
+        }
+        if (result.status === 401 || (result.ok && result.body?.role === "customer")) {
+          forgetStaffToken();
+          entryMessage = "Your session is invalid or expired. Sign in again.";
+        } else {
+          entryMessage = "Could not check your session. Reload to retry, or sign in again.";
+        }
+      }
+    } catch {
+      if (staffToken() === savedStaffToken) {
+        entryMessage = "Could not check your session. Reload to retry, or sign in again.";
+      }
+    }
+    // A changed session makes the response stale; continue to the normal forms/profile.
+    token = customerToken();
+  }
+
+  // A failed module import leaves sensitive forms disabled and unable to submit.
+  signInForm.querySelector("fieldset").disabled = false;
+  registerForm.querySelector("fieldset").disabled = false;
+
   showSession();
   if (switchingAccount && token) {
     sessionStatus.textContent = "Sign in to switch accounts. Your current account stays signed in until sign-in succeeds.";
@@ -461,7 +508,8 @@ if (window.location.pathname.endsWith("/app/") && window.location.hash.startsWit
   } else {
     sessionStatus.textContent = ambiguousSession || params.get("session") === "ambiguous"
       ? "More than one previous login was found. Sign in again to choose your account."
-      : "Sign in or create an account below.";
+      : entryMessage || "Sign in or create an account below.";
   }
   void loadDemoAccounts();
 }
+void initialize();

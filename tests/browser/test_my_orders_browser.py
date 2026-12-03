@@ -66,7 +66,7 @@ def test_checkout_links_to_the_saved_order_and_my_orders_reopens_it(
     expect(page.locator("#detail-total")).to_have_text("$12.50")
 
     # Leave, then come back from the navigation link.
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     page.get_by_role("link", name="My orders").click()
     expect(_active(page)).to_have_count(1)
     expect(_active(page)).to_contain_text("Pending")
@@ -124,7 +124,7 @@ def test_delivery_details_show_only_the_customer_facing_fields(page, live_server
     order = dict(_order("o1", "picked_up"), delivery_status="en_route", driver_name="Sample Driver")
     page.route("**/customers/me/orders", lambda route: route.fulfill(json=[order]))
     page.route("**/customers/me/orders/o1", lambda route: route.fulfill(json=order))
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     page.evaluate("sessionStorage.setItem('food4thought.customer.token', 'mock-customer-token')")
 
     page.goto(f"{live_server}/app/orders.html#/orders/o1")
@@ -236,7 +236,7 @@ def test_each_delivery_stage_shows_customer_facing_progress(
     order = dict(_order("o1", status), delivery_status=delivery_status, driver_name=driver_name)
     page.route("**/customers/me/orders", lambda route: route.fulfill(json=[order]))
     page.route("**/customers/me/orders/o1", lambda route: route.fulfill(json=order))
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     page.evaluate("sessionStorage.setItem('food4thought.customer.token', 'mock-customer-token')")
 
     page.goto(f"{live_server}/app/orders.html#/orders/o1")

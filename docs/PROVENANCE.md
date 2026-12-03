@@ -1434,3 +1434,31 @@ its pending-auth and local-only status.
 - Validation: Inspected main and the reviewed branch, the review reproductions, the existing browser selectors and Docker configuration. Automated checks on this revision remain pending; no local Docker execution claimed.
 - PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
 - Student review status: Pending student walkthrough and peer review.
+
+- Merge reconciliation for PR #178 (Codex, AI-ASSISTED, requested through the reviewer's account): retained the sign-in and legacy-link implementation already merged in PR #177 and kept both branches' provenance entries. Verified the account module matches main and compared both provenance additions. Student walkthrough status remains pending.
+
+### Entry 108: Sign-in-first entry (#170, PR #177)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
+- Artifact: Default frontend routing, shared sign-in initialization and navigation links, session-check API and service/model, HTTP/OpenAPI and browser regression tests, setup and authentication documentation.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Open Food4Thought to sign-in by default while preserving role workspaces and public deep links.
+- Influence: Implemented the entry using the existing shared account page, separated explicit browsing from launch, reused the role-navigation implementation and added a read-only bearer session check to restore staff sessions using current assignments.
+- Validation: Inspected the merged #168 implementation and wrote regression tests before implementation. Hosted CI results are tracked on the PR; local runtime and packaged Compose checks were not run in this environment. Docker packaging is pending #161/#162.
+- PR: [#177](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/177).
+- Student review status: Pending responsible-student walkthrough and peer review.
+
+### Entry 109: Sign-in-first review follow-up (#170, PR #177)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: Account initialization, session service comment, browser regression tests, and provenance.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address stale session responses, service clarity, and duplicate provenance numbering.
+- Influence: Ignore stale staff session responses and continue to the normal forms/profile path; cover token removal and replacement during success, rejection and network failure; reconcile with main's reports changes.
+- Validation: Reviewed the session helpers and merged report changes; hosted CI is required for runtime verification. Docker integration is tracked in PR #178.
+- PR: [#177](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/177).
+- Student review status: Pending student walkthrough and peer review.
+
+- Review follow-up (PR #177, 2026-12-03, ChatGPT, AI-GENERATED): Addressed the two navigation regressions reported by Thomas Chen. Artifacts: `frontend/account.js`, `frontend/staff-session.js`, and `tests/browser/test_entry_browser.py`. Added an entry-page hashchange handler and reused legacy forwarding after a pending staff-session check; automatic restoration replaces the redirecting history entry, while explicit sign-ins retain ordinary navigation. Added a same-tab bookmark regression and Back-navigation regressions for managers and administrators. Validation: inspected the existing entry/navigation code and reviewer reproductions; new runtime verification is tracked by hosted CI. Student walkthrough and peer review remain pending.

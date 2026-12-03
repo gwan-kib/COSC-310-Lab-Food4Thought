@@ -70,7 +70,8 @@ http://127.0.0.1:8000
 
 | Check | URL |
 | --- | --- |
-| Customer frontend | `http://127.0.0.1:8000/app/` |
+| Default app entry (sign-in or resume session) | `http://127.0.0.1:8000/` |
+| Browse restaurants | `http://127.0.0.1:8000/app/index.html` |
 | Shared sign-in and customer account | `http://127.0.0.1:8000/app/account.html` |
 | Customer cart and checkout | `http://127.0.0.1:8000/app/cart.html` |
 | Staff sign-in | `http://127.0.0.1:8000/app/staff-sign-in.html` |

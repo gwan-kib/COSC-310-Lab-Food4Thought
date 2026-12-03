@@ -43,7 +43,7 @@ export function staffWorkspace() {
   return id ? `${EDIT_PAGE}?id=${encodeURIComponent(id)}` : EDIT_PAGE;
 }
 
-export function openStaffWorkspace({ access_token, role, restaurant_ids }, next = null) {
+export function openStaffWorkspace({ access_token, role, restaurant_ids }, next = null, { replace = false } = {}) {
   forgetCustomerToken();
   sessionStorage.setItem(TOKEN_KEY, access_token);
   sessionStorage.setItem(ROLE_KEY, role);
@@ -64,7 +64,11 @@ export function openStaffWorkspace({ access_token, role, restaurant_ids }, next 
       // A malformed return target falls back to the default workspace.
     }
   }
-  window.location.assign(destination);
+  if (replace) {
+    window.location.replace(destination);
+  } else {
+    window.location.assign(destination);
+  }
 }
 
 export function staffRestriction(requiredRole, restaurantId = null) {

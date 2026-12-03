@@ -94,6 +94,13 @@ class LoginResponse(CustomerModel):
     restaurant_ids: list[Text] | None = None
 
 
+class SessionView(CustomerModel):
+    """Current role and manager assignments; no credentials or token are returned."""
+
+    role: Role
+    restaurant_ids: list[Text] | None = None
+
+
 class Principal(CustomerModel):
     """Trusted caller identity produced by authentication, never by a request body."""
 
