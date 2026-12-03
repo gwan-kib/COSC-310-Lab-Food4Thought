@@ -12,5 +12,7 @@ def stored(view: dict) -> dict:
 
 
 def view_of(record: dict) -> dict:
-    """The customer view of a saved record that has no delivery yet."""
-    return {**record, "delivery_status": None, "driver_name": None}
+    """The customer view of a saved record that has no delivery yet. A legacy `placed`
+    order reads as `pending` (#150); the saved record itself is never rewritten."""
+    status = "pending" if record["status"] == "placed" else record["status"]
+    return {**record, "status": status, "delivery_status": None, "driver_name": None}

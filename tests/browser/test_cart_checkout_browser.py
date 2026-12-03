@@ -94,6 +94,8 @@ def test_real_checkout_persists_order_and_clears_cart(page, live_server, auth_ac
     assert response.value.status == 201
     order = response.value.json()["order"]
     expect(page.locator("#order-confirmation")).to_be_visible()
+    expect(page.locator("#order-state")).to_be_visible()
+    expect(page.locator("#order-state")).to_have_text("Pending")
     expect(page.locator("#order-id")).to_have_text(order["id"])
     expect(page.locator("#order-total")).to_have_text("$12.50")
     expect(page.locator("#cart-total")).to_have_text("$0.00")

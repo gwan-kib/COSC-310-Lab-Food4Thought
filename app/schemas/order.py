@@ -15,9 +15,8 @@ Revision = Annotated[int, Field(ge=0)]
 # M3 lifecycle states in display order (docs/milestone3/M3_WORKFLOW_CONTRACT.md).
 # Saved M2 orders say `placed`, which readers treat as `pending`.
 LIFECYCLE_STATUSES = ("pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled")
-OrderStatus = Literal[
-    "placed", "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled",
-]
+LifecycleStatus = Literal["pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"]
+OrderStatus = Literal["placed"] | LifecycleStatus
 
 
 def normalized_status(status: str) -> str:
@@ -82,7 +81,9 @@ class Delivery(OrderModel):
         return self
 
 
-class Order(OrderModel):
+class PurchaseSnapshot(OrderModel):
+    """Values captured once when this cart revision becomes an order."""
+
     id: Identifier
     customer_id: Identifier
     restaurant_id: Identifier
@@ -90,7 +91,6 @@ class Order(OrderModel):
     source_cart_id: Identifier
     source_cart_revision: Revision
     delivery_address: Identifier
-    status: OrderStatus
     items: Annotated[
         tuple[PurchasedItem, ...],
         BeforeValidator(lambda items: tuple(items) if isinstance(items, list) else items),
@@ -98,9 +98,6 @@ class Order(OrderModel):
     ]
     subtotal: Money
     total: Money
-    # Fulfillment data, absent until staff create a delivery for a Ready order. Leaving it
-    # out of dumps when absent keeps pre-M3 records and receipts byte-for-byte unchanged.
-    delivery: Annotated[Delivery | None, Field(exclude_if=lambda value: value is None)] = None
 
     @model_validator(mode="after")
     def verify_purchase(self) -> Self:
@@ -112,6 +109,15 @@ class Order(OrderModel):
             raise ValueError("Total must equal subtotal")
         return self
 
+
+class Order(PurchaseSnapshot):
+    """The stored order: the purchase snapshot plus its fulfillment state."""
+
+    status: OrderStatus
+    # Fulfillment data, absent until staff create a delivery for a Ready order. Leaving it
+    # out of dumps when absent keeps pre-M3 records and receipts byte-for-byte unchanged.
+    delivery: Annotated[Delivery | None, Field(exclude_if=lambda value: value is None)] = None
+
     @model_validator(mode="after")
     def delivery_agrees_with_status(self) -> Self:
         # A contradictory pair is corrupt data, so the repository rejects it on read.
@@ -121,23 +127,14 @@ class Order(OrderModel):
         return self
 
 
-class OrderView(OrderModel):
-    """The order as customers see it: the purchase snapshot, its M3 status, and only the
-    customer-facing delivery fields. Driver IDs and the delivery record stay staff-only."""
+class OrderView(PurchaseSnapshot):
+    """Customer receipt. Translate the M2 status only at the public response boundary, and
+    expose only the customer-facing delivery fields: driver IDs and the delivery record stay
+    staff-only (#152)."""
 
-    id: Identifier
-    customer_id: Identifier
-    restaurant_id: Identifier
-    restaurant_name: Identifier
-    source_cart_id: Identifier
-    source_cart_revision: Revision
-    delivery_address: Identifier
-    status: OrderStatus
-    delivery_status: DeliveryStatus | None
-    driver_name: Identifier | None
-    items: tuple[PurchasedItem, ...]
-    subtotal: Money
-    total: Money
+    status: Annotated[LifecycleStatus, BeforeValidator(normalized_status)]
+    delivery_status: DeliveryStatus | None = None
+    driver_name: Identifier | None = None
 
     @classmethod
     def of(cls, order: Order) -> "OrderView":
@@ -156,7 +153,7 @@ class DeliveryView(OrderModel):
     order_id: Identifier
     status: DeliveryStatus
     driver: Driver | None
-    order_status: OrderStatus
+    order_status: LifecycleStatus
 
     @classmethod
     def of(cls, order: Order) -> "DeliveryView":

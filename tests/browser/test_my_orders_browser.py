@@ -32,12 +32,23 @@ def add_bowl(page, live_server):
 
 
 def _order(order_id, status, customer_id="customer-001", name="Cedar Bowl", item="Vegetable bowl"):
-    return {"id": order_id, "customer_id": customer_id, "restaurant_id": "restaurant-001",
-            "restaurant_name": name, "source_cart_id": f"cart-{order_id}", "source_cart_revision": 1,
-            "delivery_address": "7 Saved Address Lane", "status": status,
-            "items": [{"item_id": "item-001", "name": item, "quantity": 2,
-                       "unit_price": "12.50", "line_total": "25.00"}],
-            "subtotal": "25.00", "total": "25.00"}
+    record = {"id": order_id, "customer_id": customer_id, "restaurant_id": "restaurant-001",
+              "restaurant_name": name, "source_cart_id": f"cart-{order_id}", "source_cart_revision": 1,
+              "delivery_address": "7 Saved Address Lane", "status": status,
+              "items": [{"item_id": "item-001", "name": item, "quantity": 2,
+                         "unit_price": "12.50", "line_total": "25.00"}],
+              "subtotal": "25.00", "total": "25.00"}
+    # A saved Picked Up or Delivered order always carries its matching delivery (#152).
+    stage = {"picked_up": "en_route", "delivered": "delivered"}.get(status)
+    if stage is not None:
+        record["delivery"] = {"id": f"delivery-{order_id}", "status": stage,
+                              "driver": {"id": "driver-001", "name": "Sam Patel"}}
+    return record
+
+
+def _view(record, **fields):
+    """A mocked customer response: the saved record without its staff-only delivery."""
+    return {**{key: value for key, value in record.items() if key != "delivery"}, **fields}
 
 
 def _active(page):
@@ -121,7 +132,7 @@ def test_status_shown_is_current_after_staff_progress(page, live_server, auth_ac
 
 def test_delivery_details_show_only_the_customer_facing_fields(page, live_server):
     # The delivery fields arrive with #152/#153; a mocked response checks the display now.
-    order = dict(_order("o1", "picked_up"), delivery_status="en_route", driver_name="Sample Driver")
+    order = _view(_order("o1", "picked_up"), delivery_status="en_route", driver_name="Sample Driver")
     page.route("**/customers/me/orders", lambda route: route.fulfill(json=[order]))
     page.route("**/customers/me/orders/o1", lambda route: route.fulfill(json=order))
     page.goto(f"{live_server}/app/")
@@ -233,7 +244,7 @@ def test_each_delivery_stage_shows_customer_facing_progress(
     page, live_server, status, delivery_status, driver_name, label, delivery, driver
 ):
     # Mocked OrderView shapes from the M3 contract; the real API is covered with #152/#153.
-    order = dict(_order("o1", status), delivery_status=delivery_status, driver_name=driver_name)
+    order = _view(_order("o1", status), delivery_status=delivery_status, driver_name=driver_name)
     page.route("**/customers/me/orders", lambda route: route.fulfill(json=[order]))
     page.route("**/customers/me/orders/o1", lambda route: route.fulfill(json=order))
     page.goto(f"{live_server}/app/")
