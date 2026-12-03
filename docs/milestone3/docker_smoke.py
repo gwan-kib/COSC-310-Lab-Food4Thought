@@ -42,6 +42,12 @@ def smoke(browser, url):
                     page.locator("#profile-form").get_by_role("button", name="Save changes").click()
                 assert saved.value.status == 200
                 expect(page.locator("#profile-status")).to_contain_text("Profile updated")
+                page.get_by_role("link", name="Browse restaurants", exact=True).click()
+                expect(page).to_have_url(f"{url}/app/index.html")
+                expect(page.locator("#restaurant-list button[data-restaurant-id='restaurant-001']")).to_be_visible()
+                page.goto(f"{url}/app/#/restaurants/restaurant-001")
+                expect(page).to_have_url(f"{url}/app/index.html#/restaurants/restaurant-001")
+                expect(page.locator("#menu-list li").first).to_be_visible()
             elif preset == "Demo manager":
                 expect(page).to_have_url(f"{url}/app/edit-restaurant.html?id=restaurant-001")
                 expect(page.get_by_label("Name", exact=True)).to_have_value("Cedar Bowl")

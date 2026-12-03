@@ -450,14 +450,18 @@ signOutButton.addEventListener("click", () => {
 signInForm.querySelector("fieldset").disabled = false;
 registerForm.querySelector("fieldset").disabled = false;
 
-showSession();
-if (switchingAccount && token) {
-  sessionStatus.textContent = "Sign in to switch accounts. Your current account stays signed in until sign-in succeeds.";
-} else if (token) {
-  void loadProfile(true);
+if (window.location.pathname.endsWith("/app/") && window.location.hash.startsWith("#/restaurants/")) {
+  window.location.replace("index.html" + window.location.hash);
 } else {
-  sessionStatus.textContent = ambiguousSession || params.get("session") === "ambiguous"
-    ? "More than one previous login was found. Sign in again to choose your account."
-    : "Sign in or create an account below.";
+  showSession();
+  if (switchingAccount && token) {
+    sessionStatus.textContent = "Sign in to switch accounts. Your current account stays signed in until sign-in succeeds.";
+  } else if (token) {
+    void loadProfile(true);
+  } else {
+    sessionStatus.textContent = ambiguousSession || params.get("session") === "ambiguous"
+      ? "More than one previous login was found. Sign in again to choose your account."
+      : "Sign in or create an account below.";
+  }
+  void loadDemoAccounts();
 }
-void loadDemoAccounts();

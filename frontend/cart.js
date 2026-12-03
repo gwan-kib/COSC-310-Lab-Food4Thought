@@ -88,6 +88,8 @@ function renderOrder(order) {
   orderPanel.hidden = false;
   el("order-state").hidden = order.status !== "placed";
   el("order-id").textContent = order.id;
+  // Reopen this saved receipt from My Orders, even after leaving checkout (#154).
+  el("view-order").href = `orders.html#/orders/${encodeURIComponent(order.id)}`;
   el("order-restaurant").textContent = order.restaurant_name;
   el("order-total").textContent = `$${order.total}`;
   const list = el("order-items");

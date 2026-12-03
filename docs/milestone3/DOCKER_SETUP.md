@@ -53,13 +53,13 @@ Use a fresh disposable project/volume, not your everyday demo data. The evaluato
 
 ```sh
 docker compose -p f4t-smoke -f docs/milestone3/compose.yaml up -d --wait --no-build
-python docs/milestone3/smoke_test.py
+python docs/milestone3/docker_smoke.py
 docker compose -p f4t-smoke -f docs/milestone3/compose.yaml down
 docker compose -p f4t-smoke -f docs/milestone3/compose.yaml up -d --wait --no-build
-python docs/milestone3/smoke_test.py --verify-persistence
+python docs/milestone3/docker_smoke.py --verify-persistence
 docker compose -p f4t-smoke -f docs/milestone3/compose.yaml down -v
 ```
 
-The smoke script uses new browser contexts, checks health/docs/schema and menu access, checks the default `/app/` sign-in form and signs in through the actual proxy with each demo preset, saves a customer profile, edits the assigned restaurant as manager, and creates a restaurant as administrator. It then verifies the writes survive container recreation. Stop any other Compose instance on port 8080 first, or set the port and pass the same `--url` to the checker. These checks do not replace the five M3 scenario tests in #162/#163.
+The smoke script uses new browser contexts, checks health/docs/schema and menu access, checks the default `/app/` sign-in form and signs in through the actual proxy with each demo preset, saves a customer profile, edits the assigned restaurant as manager, and creates a restaurant as administrator. It checks that the customer can open the restaurant catalog from the account page and that legacy restaurant links still work. It then verifies the writes survive container recreation. CI also verifies pytest collection with base dependencies only and replaces the backend at a different Docker network IP while keeping the frontend running, checking that public API health recovers. Stop any other Compose instance on port 8080 first, or set the port and pass the same `--url` to the checker. These checks do not replace the five M3 scenario tests in #162/#163.
 
 Verification status: container execution and browser smoke results must be confirmed by CI or a Docker-capable reviewer before #161 is closed.

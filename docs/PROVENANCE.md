@@ -1358,6 +1358,46 @@ its pending-auth and local-only status.
 - Validation: The new API tests (14 of 17) and the browser test failed before the change and pass after it. Discovery browser tests, including the 390 px layout check, pass. A desktop screenshot was checked after widening the search row so the cuisine placeholder is not clipped. `python -m pytest -q --ignore=tests/browser` passed 928 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 94.
 - PR or commit: [PR #173](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/173), branch `feature/158-restaurant-name-search`.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+### Entry 101: Administrator reports from saved orders (#156)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #156.
+- Artifact: `app/services/reports.py`, `app/schemas/report.py`, `app/api/routes/reports.py`, `OrderRepository.list_orders`, the M3 status set in `app/schemas/order.py`, `tests/test_reports.py`, OpenAPI audit updates in `tests/test_m2_openapi_contract.py`, and the README endpoint table.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Implement the three read-only administrator reports defined in the M3 workflow contract.
+- Influence: Claude implemented the contract's report rules: delivered-only revenue summed in cents per restaurant; item quantities across all statuses grouped by restaurant and item ID; status counts in lifecycle order with zeros; legacy `placed` read as `pending`; ties broken by stable IDs; labels taken from the last contributing snapshot; no catalog joins and no writes. To let saved orders hold the contract's statuses, it widened `Order.status` to the M3 set (plus legacy `placed`) and added `normalized_status`, without changing how checkout saves orders or how statuses change, which remain #150/#151.
+- Validation: `tests/test_reports.py` (24 cases) failed at collection before the change and passes after it. It covers mixed statuses across two restaurants, ties, renamed snapshots, live catalog edits, a newly delivered order, empty data, no writes, 401/403 for anonymous, expired, customer and restaurant-user callers, and 500 for corrupt, missing or unknown-status data. The OpenAPI audit now lists the report routes and the widened status enum. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
+- PR or commit: [PR #174](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/174), branch `feature/156-reports`.
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #174, 2026-12-02, Claude): added a store with a nonzero count for every lifecycle state (including Confirmed and Ready, and `pending` beside legacy `placed`) and a counting repository proving each report reads the order store exactly once. Test-only change; `tests/test_reports.py` passes 27. Student review of this follow-up: pending.
+
+### Entry 102: My Orders page with active and past orders (#154)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #154.
+- Artifact: `frontend/orders.html`, `frontend/orders.js`, the **My orders** navigation link (`index.html`, `account.html`, `cart.html`, `session-navigation.js`), the **View order** link on checkout (`cart.html`, `cart.js`), styles, `tests/browser/test_my_orders_browser.py` and the README.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Let customers follow their orders and reopen old receipts, using the existing customer order API.
+- Influence: Claude designed and built the page. It splits orders into Active (Pending through Out for delivery) and Past (Delivered, Cancelled) using the M3 contract's customer labels, with legacy `placed` shown as Pending. It shows receipts from the saved snapshot, shows the saved driver display name only when the API supplies `driver_name`, handles signed-out, empty, 401, 404, 500 and network-failure states, and links checkout confirmation to the saved order. Customer cancellation controls are not included because the cancellation API (#151) does not exist yet.
+- Validation: The six browser tests failed before the page existed and pass after it. They cover checkout → View order → My Orders, all eight statuses with another customer's order hidden, status refresh after staff progress, mocked delivery fields, empty and inactive-customer history, and signed-out, missing-order, 500 and 401 states. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
+- PR or commit: [PR #175](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/175), branch `feature/154-my-orders` (built on `feature/156-reports` for the M3 statuses).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #175, 2026-12-02, Claude): the receipt now shows the customer-facing delivery stage from `delivery_status` (Waiting for a driver, Driver assigned, On the way, Delivered) beside the saved driver name. New browser tests cover genuine `pending` beside legacy `placed`, another customer's receipt opened by URL, a network failure recovered by Refresh orders, and each delivery stage (mocked until #152/#153). The four delivery-stage cases failed before the change; the file passes 14. Cancellation controls wait for the #151 API and are tracked on #154. Student review of this follow-up: pending.
+
+- Merge reconciliation (PR #175; ChatGPT, `AI-GENERATED`; requested by Gwantana Kiboigo): combined My Orders and administrator Reports navigation, CSS, README rows and provenance entries when integrating main. Validation: compared both versions against their common ancestor; combined CI and student review pending.
+
+### Entry 103: Administrator reports page (#157)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #157.
+- Artifact: `frontend/reports.html`, `frontend/reports.js`, the administrator **Reports** header link in `frontend/session-navigation.js`, report table styles, `tests/browser/test_admin_reports_browser.py` and the README.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Show the three #156 reports to administrators in the deployed app.
+- Influence: Claude built a read-only page that loads each report separately, so one failure does not hide the others. It states the delivered-only and all-statuses scopes in the headings, shows the historical labels returned by the API, keeps quantities exact, and lets 401/403 from the API decide access, shown once for the page. It handles loading, empty, signed-out, 500 and network-failure states, and adds a Reports link for administrators next to their existing Create restaurant workspace.
+- Validation: The six browser tests failed before the page existed and pass after it. They cover all three tables with historical labels and no writes, a newly delivered order after refresh, empty data with the navigation link and the existing workspace, a restaurant manager refused by the backend, a signed-out visitor with no requests, and per-report 500 plus page-wide 401. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
+- PR or commit: [PR #176](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/176), branch `feature/157-admin-reports-page` (built on `feature/156-reports`).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #176, 2026-12-02, Claude): each report now renders as soon as its own response arrives, and a successful response that is not an array of well-formed rows shows a report-specific error without stopping the others. Item and restaurant names in the item ranking show their stable IDs underneath. Three new browser tests (8 cases: six unreadable bodies, a held slow report, and matching names) failed before the change and pass after; the file passes 14. Student review of this follow-up: pending.
 
 ### Entry 105: Two-container Docker deployment (#161)
 
@@ -1374,11 +1414,23 @@ its pending-auth and local-only status.
 ### Entry 106: Docker deployment review follow-up (#161, PR #178)
 
 - Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
-- Artifact: `docs/milestone3/nginx.conf`, `smoke_test.py`, `DOCKER_SETUP.md`, and this provenance record.
+- Artifact: `docs/milestone3/nginx.conf`, `docker_smoke.py`, `DOCKER_SETUP.md`, and this provenance record.
 - Label: `AI-GENERATED`.
 - AI tool: ChatGPT.
 - Purpose: Address the Docker deployment review feedback.
 - Influence: Serve sign-in at the packaged entry URL, exercise it in the smoke checker, restore a bounded request size, document the release tag requirement, and renumber the earlier entry to avoid known duplicates.
 - Validation: Inspected the review and branch files; runtime verification remains pending in Docker CI. Final provenance numbering must be reconciled when concurrent PRs merge.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
+- Student review status: Pending student walkthrough and peer review.
+
+### Entry 107: Docker review fixes and regression checks (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: Frontend catalog navigation links and legacy restaurant hash handling, `docs/milestone3/nginx.conf`, `docker_smoke.py`, Docker CI workflow, setup guide and this record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Fix the catalog navigation, base-only pytest collection, and backend replacement regressions reported on PR #178.
+- Influence: Applied the explicit catalog links from #177, preserved existing restaurant deep links, renamed the standalone checker, configured Docker DNS resolution and added CI checks for the three regressions. Integrated current main and retained all provenance entries.
+- Validation: Inspected main and the reviewed branch, the review reproductions, the existing browser selectors and Docker configuration. Automated checks on this revision remain pending; no local Docker execution claimed.
 - PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
 - Student review status: Pending student walkthrough and peer review.

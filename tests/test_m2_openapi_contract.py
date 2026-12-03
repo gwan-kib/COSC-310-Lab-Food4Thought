@@ -1,4 +1,4 @@
-"""Audit the live Food4Thought OpenAPI against the M1 and M2 route contracts.
+"""Audit the live Food4Thought OpenAPI against the M1 and M2 route contracts and M3 reports.
 The TestClient reads /docs and /openapi.json from the real application; isolated
 store fixtures let representative errors be exercised without touching seed data.
 """
@@ -41,6 +41,10 @@ OPERATIONS = {
     ("post", "/customers/me/checkout"): {200, 201, 401, 403, 404, 409, 422, 500},
     ("get", "/customers/me/orders"): {200, 401, 403, 500},
     ("get", "/customers/me/orders/{order_id}"): {200, 401, 403, 404, 500},
+    # M3 administrator reports (#156).
+    ("get", "/admin/reports/restaurant-revenue"): {200, 401, 403, 500},
+    ("get", "/admin/reports/most-ordered-items"): {200, 401, 403, 500},
+    ("get", "/admin/reports/order-counts-by-status"): {200, 401, 403, 500},
 }
 
 BODY_MODELS = {
@@ -221,7 +225,9 @@ def test_public_schema_excludes_storage_records_and_protects_examples(schema):
         models["AddCartItemRequest"]["properties"]
     )
     assert models["CartView"]["properties"]["total"]["pattern"].endswith(r"\.[0-9]{2}$")
-    assert models["Order"]["properties"]["status"]["const"] == "placed"
+    # M3 widened the readable statuses; new M2 checkouts still save `placed`.
+    assert set(models["Order"]["properties"]["status"]["enum"]) == {
+        "placed", "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"}
     assert models["MenuItem"]["properties"]["available"]["type"] == "boolean"
 
     examples = json.loads(
