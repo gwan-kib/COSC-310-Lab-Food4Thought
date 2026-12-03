@@ -177,7 +177,7 @@ def test_request_models_and_path_query_parameters(schema):
         assert all(p["required"] for p in parameters if p["in"] == "path"), key
 
         query_names = {p["name"] for p in parameters if p["in"] == "query"}
-        assert query_names == ({"cuisine"} if key == ("get", "/restaurants") else set()), key
+        assert query_names == ({"cuisine", "name"} if key == ("get", "/restaurants") else set()), key
 
 
 def test_response_shapes_include_m1_and_m2_models(schema):
