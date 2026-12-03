@@ -5,7 +5,7 @@ import { forgetStaffToken, staffRole, staffSignInHref, staffToken, staffWorkspac
 import { icon } from "./ui.js";
 
 const nav = document.querySelector(".site-header nav");
-const customerLinks = nav.querySelectorAll('a[href="account.html"], a[href="cart.html"]');
+const customerLinks = nav.querySelectorAll('a[href="account.html"], a[href="cart.html"], a[href="orders.html"]');
 const page = window.location.pathname.split("/").pop();
 let renderedControls = [];
 let displayedTokens;
