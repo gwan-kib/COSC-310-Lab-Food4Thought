@@ -74,8 +74,10 @@ def test_history_is_scoped_ordered_and_read_only(client, m2_store_paths, auth_ac
     before = store_bytes(m2_store_paths)
     ada = client.get(HISTORY + "?customer_id=customer-002", headers=auth_accounts.headers("customer_a"))
     ben = client.get(HISTORY, headers=auth_accounts.headers("customer_b"))
-    assert (ada.status_code, ada.json()) == (200, [view_of(independent_orders[0]), view_of(independent_orders[2])])
-    assert (ben.status_code, ben.json()) == (200, [view_of(independent_orders[1])])
+    first, other, last = independent_orders
+    expected = [view_of(order) for order in (first, last)]
+    assert (ada.status_code, ada.json()) == (200, expected)
+    assert (ben.status_code, ben.json()) == (200, [view_of(other)])
     assert store_bytes(m2_store_paths) == before
 
 
@@ -126,9 +128,11 @@ def test_inactive_customer_can_read_with_old_and_new_tokens(client, m2_store_pat
                         "password": auth_accounts.accounts["customer_a"].password})
     assert login.status_code == 200
     before = store_bytes(m2_store_paths)
+    first, _, last = independent_orders
+    expected = [view_of(order) for order in (first, last)]
     for headers in [old_headers, {"Authorization": f"Bearer {login.json()['access_token']}"}]:
         response = client.get(HISTORY, headers=headers)
-        assert (response.status_code, response.json()) == (200, [view_of(independent_orders[0]), view_of(independent_orders[2])])
+        assert (response.status_code, response.json()) == (200, expected)
     assert store_bytes(m2_store_paths) == before
 
 

@@ -143,7 +143,7 @@ class CheckoutService[Principal]:
             id=order_id, customer_id=customer.id, restaurant_id=restaurant.id,
             restaurant_name=restaurant.name, source_cart_id=cart.id,
             source_cart_revision=cart.revision, delivery_address=customer.delivery_address,
-            status="placed", items=items, subtotal=total, total=total,
+            status="pending", items=items, subtotal=total, total=total,
         )
 
     def _purchase_line(self, menu: Mapping[str, CatalogItem], line: CartLine) -> PurchasedItem:

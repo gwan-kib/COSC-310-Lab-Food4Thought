@@ -27,3 +27,13 @@ export function showAvailability(element, available) {
   element.replaceChildren(icon(available ? "check_circle" : "block"), available ? "Available" : "Unavailable");
   element.className = available ? "badge badge-available" : "badge badge-unavailable";
 }
+
+// Customer-facing labels from the M3 contract; legacy `placed` reads as Pending.
+const STATUS_LABELS = {
+  placed: "Pending", pending: "Pending", confirmed: "Confirmed", preparing: "Preparing",
+  ready: "Ready", picked_up: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled",
+};
+
+export function orderStatusLabel(status) {
+  return STATUS_LABELS[status] ?? "Unknown status";
+}

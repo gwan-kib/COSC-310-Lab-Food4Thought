@@ -2,7 +2,7 @@
 // Persist only the original checkout attempt for safe receipt lookup and explicit replay;
 // never automatically repeat a POST whose outcome could already be durable.
 import "./session-navigation.js";
-import { icon, setStatus } from "./ui.js";
+import { icon, orderStatusLabel, setStatus } from "./ui.js";
 import { customerToken, customerRequest, customerError } from "./customer-session.js";
 
 const ATTEMPT_KEY = "food4thought.customer.checkout.attempt";
@@ -86,8 +86,10 @@ function renderOrder(order) {
     return;
   }
   orderPanel.hidden = false;
-  el("order-state").hidden = order.status !== "placed";
+  el("order-state-label").textContent = orderStatusLabel(order.status);
   el("order-id").textContent = order.id;
+  // Reopen this saved receipt from My Orders, even after leaving checkout (#154).
+  el("view-order").href = `orders.html#/orders/${encodeURIComponent(order.id)}`;
   el("order-restaurant").textContent = order.restaurant_name;
   el("order-total").textContent = `$${order.total}`;
   const list = el("order-items");

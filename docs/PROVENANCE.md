@@ -1371,6 +1371,45 @@ its pending-auth and local-only status.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Review follow-up (PR #174, 2026-12-02, Claude): added a store with a nonzero count for every lifecycle state (including Confirmed and Ready, and `pending` beside legacy `placed`) and a counting repository proving each report reads the order store exactly once. Test-only change; `tests/test_reports.py` passes 27. Student review of this follow-up: pending.
 
+### Entry 102: My Orders page with active and past orders (#154)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #154.
+- Artifact: `frontend/orders.html`, `frontend/orders.js`, the **My orders** navigation link (`index.html`, `account.html`, `cart.html`, `session-navigation.js`), the **View order** link on checkout (`cart.html`, `cart.js`), styles, `tests/browser/test_my_orders_browser.py` and the README.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Let customers follow their orders and reopen old receipts, using the existing customer order API.
+- Influence: Claude designed and built the page. It splits orders into Active (Pending through Out for delivery) and Past (Delivered, Cancelled) using the M3 contract's customer labels, with legacy `placed` shown as Pending. It shows receipts from the saved snapshot, shows the saved driver display name only when the API supplies `driver_name`, handles signed-out, empty, 401, 404, 500 and network-failure states, and links checkout confirmation to the saved order. Customer cancellation controls are not included because the cancellation API (#151) does not exist yet.
+- Validation: The six browser tests failed before the page existed and pass after it. They cover checkout → View order → My Orders, all eight statuses with another customer's order hidden, status refresh after staff progress, mocked delivery fields, empty and inactive-customer history, and signed-out, missing-order, 500 and 401 states. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
+- PR or commit: [PR #175](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/175), branch `feature/154-my-orders` (built on `feature/156-reports` for the M3 statuses).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #175, 2026-12-02, Claude): the receipt now shows the customer-facing delivery stage from `delivery_status` (Waiting for a driver, Driver assigned, On the way, Delivered) beside the saved driver name. New browser tests cover genuine `pending` beside legacy `placed`, another customer's receipt opened by URL, a network failure recovered by Refresh orders, and each delivery stage (mocked until #152/#153). The four delivery-stage cases failed before the change; the file passes 14. Cancellation controls wait for the #151 API and are tracked on #154. Student review of this follow-up: pending.
+
+- Merge reconciliation (PR #175; ChatGPT, `AI-GENERATED`; requested by Gwantana Kiboigo): combined My Orders and administrator Reports navigation, CSS, README rows and provenance entries when integrating main. Validation: compared both versions against their common ancestor; combined CI and student review pending.
+
+### Entry 103: Administrator reports page (#157)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #157.
+- Artifact: `frontend/reports.html`, `frontend/reports.js`, the administrator **Reports** header link in `frontend/session-navigation.js`, report table styles, `tests/browser/test_admin_reports_browser.py` and the README.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Show the three #156 reports to administrators in the deployed app.
+- Influence: Claude built a read-only page that loads each report separately, so one failure does not hide the others. It states the delivered-only and all-statuses scopes in the headings, shows the historical labels returned by the API, keeps quantities exact, and lets 401/403 from the API decide access, shown once for the page. It handles loading, empty, signed-out, 500 and network-failure states, and adds a Reports link for administrators next to their existing Create restaurant workspace.
+- Validation: The six browser tests failed before the page existed and pass after it. They cover all three tables with historical labels and no writes, a newly delivered order after refresh, empty data with the navigation link and the existing workspace, a restaurant manager refused by the backend, a signed-out visitor with no requests, and per-report 500 plus page-wide 401. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
+- PR or commit: [PR #176](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/176), branch `feature/157-admin-reports-page` (built on `feature/156-reports`).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #176, 2026-12-02, Claude): each report now renders as soon as its own response arrives, and a successful response that is not an array of well-formed rows shows a report-specific error without stopping the others. Item and restaurant names in the item ranking show their stable IDs underneath. Three new browser tests (8 cases: six unreadable bodies, a held slow report, and matching names) failed before the change and pass after; the file passes 14. Student review of this follow-up: pending.
+
+### Historical order receipts (#150)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner.
+- Artifacts: order and checkout schemas, checkout service, three customer receipt routes, cart and My Orders status labels, receipt and OpenAPI tests, browser checkout test, and order data model and M2 contract notes.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Purpose and influence: Thomas approved the scope and requested a PR. Codex authored the implementation, tests and documentation. New checkout saves Pending. Customer responses translate the legacy status while preserving the purchase fields and the stored legacy record.
+- Validation: Four HTTP cases first failed on the old status. A Chromium test then exposed the cart's hidden status badge. Targeted tests verified both fixes. The full local suite with Chromium required passed 1,080 tests with two Playwright cleanup warnings on the final run. Stored terminal examples cover retrieval. The real cancellation, delivery-completion and permanent-deactivation checks belong to #151, #153 and #159.
+- Code and review: [Implementation commit](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/0dfa6f8796f4c185b92f8cf95646b01e7309e215) for [#150](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/150). A separate Codex review checked the changes and identified the fixture and response-model overlap with [PR #179](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/179).
+- Student walkthrough and peer review: pending.
+
 ### Entry 104: Delivery creation and driver assignment (#152)
 
 - Student(s): Sreeram Nara (`SreeramNara`), assignee of #152.
@@ -1382,6 +1421,7 @@ its pending-auth and local-only status.
 - Validation: `tests/test_deliveries.py` (55 cases) failed before the implementation (55 failed) and passes after. It covers the roster, creation, repeats, non-Ready states, missing and other-restaurant orders, driver assignment, replacement conflicts, unknown drivers, invalid bodies, a roster rename, the customer view, 401/403 for every route, a removed assignment, reload, a failed replacement and contradictory stored records. Existing order, checkout, report and OpenAPI tests were updated for the `OrderView` fields. `python -m pytest -q --ignore=tests/browser` passed 993 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
 - PR or commit: Branch `feature/152-deliveries` (built on `feature/156-reports` for the M3 statuses).
 - Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+- Review follow-up (PR #179, 2026-12-03, Claude): merged `main` (#174–#176) and Thomas's #150 branch (PR #183), and adopted its `PurchaseSnapshot` / `OrderView` / `CheckoutReceipt` design instead of a second copy. `OrderView` keeps #150's `placed` → `pending` read normalization and adds `delivery_status` / `driver_name`. Updated #150's legacy-receipt test, and the Reports and My Orders browser fixtures, so saved Picked Up/Delivered orders carry their matching delivery. `python -m pytest -q --ignore=tests/browser` passed 1013 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 122. Student review of this follow-up: pending.
 
 ### Entry 105: M3 demonstration data (#162)
 
