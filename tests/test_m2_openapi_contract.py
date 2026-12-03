@@ -29,6 +29,7 @@ OPERATIONS = {
     },
     ("post", "/customers"): {201, 409, 422, 500},
     ("post", "/auth/login"): {200, 401, 422, 500},
+    ("get", "/auth/session"): {200, 401, 500},
     ("get", "/customers/me"): {200, 401, 403, 500},
     ("patch", "/customers/me"): {200, 401, 403, 422, 500},
     ("post", "/customers/me/deactivate"): {200, 401, 403, 500},
@@ -71,6 +72,7 @@ SUCCESS_MODELS = {
     ("patch", "/restaurants/{restaurant_id}/menu/items/{item_id}"): {200: "MenuItem"},
     ("post", "/customers"): {201: "Customer"},
     ("post", "/auth/login"): {200: "LoginResponse"},
+    ("get", "/auth/session"): {200: "SessionView"},
     ("get", "/customers/me"): {200: "Customer"},
     ("patch", "/customers/me"): {200: "Customer"},
     ("post", "/customers/me/deactivate"): {200: "Customer"},
@@ -289,3 +291,21 @@ def test_representative_422_404_403_409_and_500_are_real_http_results(
     bad_storage = client.get("/customers/me/orders", headers=customer)
     assert bad_storage.status_code == 500
     assert bad_storage.json() == {"detail": "Order data is unavailable"}
+
+
+@pytest.mark.parametrize(("key", "expected"), [
+    ("customer_a", {"role": "customer"}),
+    ("restaurant_user", {"role": "restaurant_user", "restaurant_ids": ["restaurant-001"]}),
+    ("administrator", {"role": "administrator"}),
+])
+def test_session_check_returns_only_current_navigation_context(client, auth_accounts, key, expected):
+    response = client.get("/auth/session", headers=auth_accounts.headers(key))
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_session_check_rejects_missing_and_expired_tokens(client, auth_accounts):
+    for headers in ({}, {"Authorization": f"Bearer {auth_accounts.expired_token}"}):
+        response = client.get("/auth/session", headers=headers)
+        assert response.status_code == 401
+        assert response.headers["WWW-Authenticate"] == "Bearer"

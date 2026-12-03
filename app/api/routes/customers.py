@@ -8,13 +8,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.auth import ActiveCustomer, CurrentCustomer, authentication_required, get_now
+from app.api.auth import ActiveCustomer, CurrentCustomer, authentication_required, get_auth_service, get_current_principal, get_now
 from app.core.storage import StorageFailure
 from app.repositories.customer import CustomerRepository, SessionDataError, SessionRepository
 from app.repositories.staff import StaffDataError
-from app.schemas.customer import Customer, CustomerProfileUpdate, CustomerRegistration, LoginRequest, LoginResponse
+from app.schemas.customer import Customer, CustomerProfileUpdate, CustomerRegistration, LoginRequest, LoginResponse, Principal, SessionView
 from app.schemas.restaurant import ErrorResponse
-from app.services.auth import AuthService, InvalidCredentialsError
+from app.services.auth import AuthenticationRequiredError, AuthService, InvalidCredentialsError
 from app.services.customer import (
     CustomerInactiveError, CustomerNotFoundError, CustomerService, DuplicateEmailError,
 )
@@ -65,6 +65,20 @@ def login(request: LoginRequest, now: Annotated[datetime, Depends(get_now)]) -> 
         raise HTTPException(500, "Authentication data is unavailable") from None
     except StorageFailure:
         raise HTTPException(500, CUSTOMER_DATA_ERROR) from None
+
+
+@router.get("/auth/session", response_model=SessionView, response_model_exclude_none=True,
+            tags=["auth"], summary="Check the current session",
+            responses={401: AUTH_ERRORS[401], 500: AUTH_ERRORS[500]})
+def read_session(principal: Annotated[Principal, Depends(get_current_principal)],
+                 service: Annotated[AuthService, Depends(get_auth_service)]) -> SessionView:
+    """Validate the saved bearer session and return its current role and manager assignments."""
+    try:
+        return service.session_view(principal)
+    except AuthenticationRequiredError:
+        raise authentication_required() from None
+    except StorageFailure:
+        raise HTTPException(500, "Authentication data is unavailable") from None
 
 
 @router.get("/customers/me", response_model=Customer, summary="Read my profile", responses=AUTH_ERRORS)
