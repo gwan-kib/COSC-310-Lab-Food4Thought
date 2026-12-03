@@ -3,6 +3,7 @@
 **Milestone:** M3  
 **Issue:** [#164](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/164)  
 **Owner:** Sreeram Nara. Affected code: restaurant management (M1/M2) and deliveries (#152). Reviewers from those areas were requested on the PR.
+**Affected-owner agreement:** *pending.* Thomas (restaurant workflows, #151/#153) was asked on [PR #182](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/182). Record his answer here, with a link, before merging.
 
 ## Evidence
 
@@ -33,7 +34,7 @@
 
 - **Characterization:** `tests/test_authorization_matrix.py` (#160, 126 cases) and the existing restaurant management, demo and delivery tests ran before and after the refactor without changes.
 - **New unit tests:** `tests/test_staff_access.py` (8 cases) checks the helper directly: an assigned manager, an unassigned restaurant, wrong roles, a session role that no longer matches the stored account, and a deleted account.
-- **Result:** `python -m pytest -q --ignore=tests/browser` passed 1144.
+- **Result:** `python -m pytest -q --ignore=tests/browser` passed 1148 after integrating #179, #181 and `main` (2026-12-03).
 
 ## Remaining limitations
 
