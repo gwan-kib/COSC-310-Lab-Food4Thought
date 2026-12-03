@@ -1,7 +1,7 @@
 // Drive Food4Thought's customer discovery page through the REST API, keeping
 // presentation separate from backend rules and JSON storage. Render API text safely
 // with textContent and ignore superseded requests so late responses cannot replace
-// the current filter or selection.
+// the current name search, cuisine filter or selection.
 
 import { requestJson } from "./api-client.js";
 import { customerToken, customerRequest, customerError } from "./customer-session.js";
@@ -36,6 +36,7 @@ const listStatus = document.getElementById("list-status");
 const restaurantList = document.getElementById("restaurant-list");
 const filterForm = document.getElementById("filter-form");
 const cuisineInput = document.getElementById("cuisine-input");
+const nameInput = document.getElementById("name-input");
 const clearFilter = document.getElementById("clear-filter");
 
 const hero = document.getElementById("discovery-hero");
@@ -72,29 +73,45 @@ function restaurantHash(restaurantId) {
   return `#/restaurants/${encodeURIComponent(restaurantId)}`;
 }
 
-async function loadRestaurants(cuisine) {
+// Blank values are a 422 from the API, so they are left out and mean "any".
+function listQuery({ cuisine, name }) {
+  const params = new URLSearchParams();
+  if (name) params.set("name", name);
+  if (cuisine) params.set("cuisine", cuisine);
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
+function describeSearch({ cuisine, name }) {
+  if (name && cuisine) return `${cuisine} restaurants named "${name}"`;
+  if (name) return `restaurants named "${name}"`;
+  return cuisine ? `${cuisine} restaurants` : "";
+}
+
+async function loadRestaurants(search = {}) {
   const request = ++listRequest;
-  const query = cuisine ? `?cuisine=${encodeURIComponent(cuisine)}` : "";
+  const query = listQuery(search);
   setStatus(listStatus, "Loading restaurants…", "loading");
   restaurantList.replaceChildren();
 
   try {
     const restaurants = await getJson(`/restaurants${query}`);
     if (request !== listRequest) return;
-    renderRestaurants(restaurants, cuisine);
+    renderRestaurants(restaurants, search);
   } catch (error) {
     if (request !== listRequest) return;
     setStatus(listStatus, `Could not load restaurants: ${error.message}`, "error");
   }
 }
 
-function renderRestaurants(restaurants, cuisine) {
+function renderRestaurants(restaurants, search) {
+  const described = describeSearch(search);
   if (restaurants.length === 0) {
-    setStatus(listStatus, cuisine ? `No restaurants serve "${cuisine}".` : "No restaurants yet.", "empty");
+    setStatus(listStatus, described ? `No restaurants match: ${described}.` : "No restaurants yet.", "empty");
     return;
   }
 
-  setStatus(listStatus, cuisine ? `Showing ${cuisine} restaurants.` : "");
+  setStatus(listStatus, described ? `Showing ${described}.` : "");
   const selectedId = readSelection().id;
 
   for (const restaurant of restaurants) {
@@ -319,13 +336,13 @@ function renderMenu(menu, restaurantId) {
 
 filterForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  // A blank filter is a 422 from the API, so treat it as "show everything".
-  loadRestaurants(cuisineInput.value.trim() || null);
+  loadRestaurants({ cuisine: cuisineInput.value.trim(), name: nameInput.value.trim() });
 });
 
 clearFilter.addEventListener("click", () => {
   cuisineInput.value = "";
-  loadRestaurants(null);
+  nameInput.value = "";
+  loadRestaurants();
 });
 
 document.querySelector(".skip-link").addEventListener("click", event => {
@@ -336,5 +353,5 @@ document.querySelector(".skip-link").addEventListener("click", event => {
 
 window.addEventListener("hashchange", () => showDetails(readSelection(), true));
 
-loadRestaurants(null);
+loadRestaurants();
 showDetails(readSelection());

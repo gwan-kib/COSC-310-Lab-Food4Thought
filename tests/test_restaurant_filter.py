@@ -90,7 +90,8 @@ def test_filter_returns_empty_list_when_nothing_matches(filter_data):
 
 
 def test_unrecognized_query_parameters_are_ignored(filter_data):
-    response = TestClient(app).get("/restaurants", params={"name": "Restaurant a"})
+    # `name` became a real search parameter in #158, so use one that is still unknown.
+    response = TestClient(app).get("/restaurants", params={"sort": "name"})
 
     assert response.json() == RESTAURANTS
 
