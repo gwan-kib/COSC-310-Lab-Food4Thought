@@ -1398,3 +1398,14 @@ its pending-auth and local-only status.
 - PR or commit: [PR #176](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/176), branch `feature/157-admin-reports-page` (built on `feature/156-reports`).
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Review follow-up (PR #176, 2026-12-02, Claude): each report now renders as soon as its own response arrives, and a successful response that is not an array of well-formed rows shows a report-specific error without stopping the others. Item and restaurant names in the item ranking show their stable IDs underneath. Three new browser tests (8 cases: six unreadable bodies, a held slow report, and matching names) failed before the change and pass after; the file passes 14. Student review of this follow-up: pending.
+
+### Historical order receipts (#150)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner.
+- Artifacts: order and checkout schemas, checkout service, three customer receipt routes, cart and My Orders status labels, receipt and OpenAPI tests, browser checkout test, and order data model and M2 contract notes.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Purpose and influence: Thomas approved the scope and requested a PR. Codex authored the implementation, tests and documentation. New checkout saves Pending. Customer responses translate the legacy status while preserving the purchase fields and the stored legacy record.
+- Validation: Four HTTP cases first failed on the old status. A Chromium test then exposed the cart's hidden status badge. Targeted tests verified both fixes. The full local suite with Chromium required passed 1,080 tests with two Playwright cleanup warnings on the final run. Stored terminal examples cover retrieval. The real cancellation, delivery-completion and permanent-deactivation checks belong to #151, #153 and #159.
+- Code and review: [Implementation commit](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/0dfa6f8796f4c185b92f8cf95646b01e7309e215) for [#150](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/150). A separate Codex review checked the changes and identified the fixture and response-model overlap with [PR #179](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/179).
+- Student walkthrough and peer review: pending.
