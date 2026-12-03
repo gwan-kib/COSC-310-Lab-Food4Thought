@@ -92,3 +92,55 @@ def test_existing_orders_are_never_replaced_by_seed_data(tmp_path):
     create_demo_app(directory)
 
     assert json.loads((directory / "orders.json").read_text()) == []
+
+
+# Failed first starts (#180 review): the order store appears only once it is complete.
+
+
+def _seed_count(directory):
+    return len(json.loads((directory / "orders.json").read_text()))
+
+
+def test_failed_account_setup_leaves_no_order_store_and_a_restart_seeds_fully(tmp_path, monkeypatch):
+    import app.scripts.run_demo as run_demo
+    directory = tmp_path / "demo"
+
+    def fail(presets):
+        raise run_demo.StorageFailure("simulated provisioning failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(run_demo, "_seed_demo_accounts", fail)
+        with pytest.raises(run_demo.StorageFailure):
+            create_demo_app(directory)
+    assert not (directory / "orders.json").exists()
+
+    create_demo_app(directory)
+
+    assert _seed_count(directory) == 6
+
+
+def test_failed_order_write_leaves_no_partial_store_and_a_restart_seeds_fully(tmp_path, monkeypatch):
+    import os
+    from pathlib import Path
+
+    import app.scripts.run_demo as run_demo
+    directory = tmp_path / "demo"
+    real_replace = os.replace
+
+    def fail_orders(source, target, *args, **kwargs):
+        # Fail the first write that holds seed orders, wherever it happens in setup.
+        if str(target).endswith("orders.json") and b"demo-order" in Path(source).read_bytes():
+            raise OSError("disk full")
+        return real_replace(source, target, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", fail_orders)
+        with pytest.raises(run_demo.StorageFailure):
+            create_demo_app(directory)
+    assert not (directory / "orders.json").exists()
+    assert not [p for p in directory.iterdir() if p.name.startswith(".orders.json")]
+
+    create_demo_app(directory)
+
+    assert _seed_count(directory) == 6
+    OrderRepository(directory / "orders.json").list_orders()  # the store is valid

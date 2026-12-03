@@ -59,12 +59,16 @@ def _money(cents: int) -> str:
     return f"{cents // 100}.{cents % 100:02d}"
 
 
-def _seed_demo_orders(customer_email: str) -> None:
-    """Save the demo orders for the demo customer through the normal order repository."""
+def _seed_demo_orders(path: Path, customer_email: str) -> None:
+    """Create the order store with every demo order in one atomic write.
+
+    The file does not exist until all orders are built and validated, so a failed or
+    interrupted first start leaves no store and the next start seeds again (#180 review).
+    """
     customer = CustomerRepository().find_by_email(customer_email)
     if customer is None:
         raise StorageFailure("The demo customer is missing.")
-    orders = OrderRepository()
+    orders = []
     for number, (order_id, status, restaurant_id, name, address, lines, delivery) in enumerate(_DEMO_ORDERS, 1):
         items = [{"item_id": item_id, "name": item, "quantity": quantity, "unit_price": _money(price),
                   "line_total": _money(price * quantity)} for item_id, item, quantity, price in lines]
@@ -77,7 +81,9 @@ def _seed_demo_orders(customer_email: str) -> None:
         }
         if delivery is not None:
             record["delivery"] = {"id": f"demo-delivery-{number:03d}", **delivery}
-        orders.save_order(Order.model_validate(record))
+        orders.append(Order.model_validate(record))
+    write_json_array(path, [order.model_dump(mode="json") for order in orders], StorageFailure)
+    OrderRepository(path).list_orders()  # read back through the normal store validation
 
 
 def _demo_passwords(directory: Path) -> list[str]:
@@ -123,11 +129,12 @@ def create_demo_app(directory: Path) -> FastAPI:
         raise StorageFailure("Select a demo directory outside the sample data directory.")
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     with FileLock(directory / ".setup.lock", timeout=10):
-        new_orders_store = not (directory / "orders.json").exists()
+        orders_path = directory / "orders.json"
         for store in STORES:
             filename = f"{store}.json"
             path = directory / filename
-            if not path.exists():
+            # The order store is created last, complete, by _seed_demo_orders.
+            if not path.exists() and store != "orders":
                 records = read_json_array(SAMPLE_DIR / filename, StorageFailure) if store == "restaurants" else []
                 write_json_array(path, records, StorageFailure)
             os.environ[f"{store.upper()}_DATA_PATH"] = str(path)
@@ -137,9 +144,9 @@ def create_demo_app(directory: Path) -> FastAPI:
             for (role, email), password in zip(DEMO_EMAILS.items(), _demo_passwords(directory), strict=True)
         }
         _seed_demo_accounts(presets)
-        # Only a brand-new demo directory gets sample orders; existing data is never replaced.
-        if new_orders_store:
-            _seed_demo_orders(presets["customer"]["email"])
+        # Only a missing order store is seeded; existing data is never replaced.
+        if not orders_path.exists():
+            _seed_demo_orders(orders_path, presets["customer"]["email"])
         presets["restaurant_user"]["restaurant_id"] = DEMO_RESTAURANT
 
     demo = FastAPI(openapi_url=None)

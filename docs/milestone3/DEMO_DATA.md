@@ -18,6 +18,8 @@ A demo directory that has no `orders.json` yet is treated as a first start. It t
 
 Empty carts and sessions are created alongside them. A demo directory that already has `orders.json` is never reseeded, so restarts keep every change made during a demonstration.
 
+`orders.json` is written last, in one step, and only after every seed order has been built and validated. If the first start fails partway (for example, account setup fails or the disk is full), no order store is left behind, and the next start seeds again from scratch.
+
 ### Seeded orders
 
 | Order | Restaurant | Status | Delivery | Why it is there |
@@ -42,11 +44,22 @@ Both reset all demo data, including new accounts, carts and orders.
 
 | Scenario | Starting point in the seeded data | Steps |
 | --- | --- | --- |
-| Standard fulfillment | `demo-order-005` (Ready) or a new checkout | As the manager, create the delivery and assign a driver, then mark it picked up and delivered. As the administrator, refresh **Reports** and see the revenue and counts change |
+| Standard fulfillment | A new checkout (full path), or `demo-order-005` (Ready) as a shortcut | See [the full sequence](#standard-fulfillment-step-by-step) below |
 | Unavailable item | Any item in a customer cart | As the customer, add an item. As the manager, mark it unavailable. Checkout is refused, and no order is created |
 | Price update | Any item in a customer cart | As the manager, change a menu price. The cart and the next checkout use the new price, while `demo-order-001` keeps its old one |
 | Address change | `demo-order-001` (old address) | As the customer, change the delivery address in **My account** and place an order. The new order uses the new address; earlier orders keep theirs |
 | Cancellation and invalid transition | `demo-order-006` (Pending), `demo-order-001` (Delivered) | Cancel the Pending order; it moves to **Past** as Cancelled. Progressing or cancelling the Delivered order is refused |
+
+### Standard fulfillment, step by step
+
+1. **Customer:** add items, then check out. The new order is **Pending**.
+2. **Manager:** confirm the order (**Confirmed**), start preparing it (**Preparing**), then mark it **Ready**.
+3. **Manager:** create its delivery (**Pending** delivery), then assign a driver from the roster (**Driver assigned**).
+4. **Manager:** mark it picked up. The order becomes **Picked Up** (customers see **Out for delivery**) and the delivery **En route**.
+5. **Manager:** mark it delivered. The order and the delivery are both **Delivered**.
+6. **Administrator:** refresh **Reports**. The order's total is added to its restaurant's revenue, and the status counts move by one.
+
+To start part-way, `demo-order-005` is already Ready (go to step 3), and `demo-order-004` is already Picked Up (go to step 5).
 
 ### What each scenario relies on
 
@@ -55,7 +68,7 @@ Both reset all demo data, including new accounts, carts and orders.
 - Pickup and completion come from [#153](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/153).
 - The manager's order and menu screens come from [#155](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/155) and [#169](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/169).
 
-Until those merge, use the same steps through `/docs` (Swagger UI) with the manager's token. The evaluator walkthrough ([#165](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/165)) should link here for the starting data.
+Swagger UI (`/docs`, with the manager's token) can stand in only for a **screen** that is missing: the API endpoint behind it must already be merged. It cannot stand in for an endpoint that does not exist yet. Until #151 and #153 merge, steps 2, 4 and 5 above, and the cancellation scenario, cannot be performed at all. The evaluator walkthrough ([#165](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/165)) should link here for the starting data.
 
 ## Verification
 
