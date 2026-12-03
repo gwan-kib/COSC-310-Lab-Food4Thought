@@ -1394,3 +1394,15 @@ its pending-auth and local-only status.
 - Validation: `tests/test_authorization_matrix.py` passes 126 cases. No authorization gap was found, so no defect issue was opened. To confirm the audit can fail, removing the restaurant-assignment check from `DeliveryService` temporarily made 8 cases fail; the change was reverted.
 - PR or commit: Branch `feature/160-authorization-audit` (built on `feature/152-deliveries`).
 - Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+
+### Entry 107: Shared staff authorization refactor (#164)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #164.
+- Artifact: `app/services/staff_access.py`, the delegating changes in `app/services/restaurant.py`, `app/services/delivery.py` and `app/api/routes/deliveries.py`, `tests/test_staff_access.py`, `docs/milestone3/REFACTOR_164_STAFF_ACCESS.md`, and the corrected shared-helper note in `docs/AUTH_DESIGN.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Remove the duplicated staff role-and-assignment check that integration (#152, with #151/#153 next) was multiplying, and record the decision.
+- Influence: Claude found the evidence: AUTH_DESIGN's promised helper was never implemented, and #152 had copied `RestaurantService`'s check. It extracted the single `StaffAccess` collaborator, moved both services onto it without changing behaviour or check order, and wrote the decision record with alternatives and limitations.
+- Validation: the #160 authorization audit (126 cases) and all existing tests pass unchanged before and after. The new `tests/test_staff_access.py` passes 8. `python -m pytest -q --ignore=tests/browser` passed 1144.
+- PR or commit: Branch `refactor/164-shared-staff-access` (built on `feature/160-authorization-audit`).
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.

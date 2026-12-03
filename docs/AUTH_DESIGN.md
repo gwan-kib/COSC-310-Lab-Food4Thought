@@ -199,11 +199,15 @@ Request ──▶ get_current_principal dependency               (identity)
   order; the service check inside the lock stays authoritative, so a deactivation that
   lands between the two is still caught. Ownership and existence stay in the service,
   because they come after validation in the precedence order.
-- **Shared helpers** in `app/services/access.py` (#84) stop owners duplicating checks:
+- **Shared helpers** (proposed in #84) stop owners duplicating checks:
   - `require_customer(principal, customers, *, active)` returns the current `Customer`
-    or raises `NotPermitted` or `CustomerInactive`;
-  - `require_restaurant_manager(principal, staff, restaurant_id)` returns the
-    `StaffAccount` or raises `NotPermitted`.
+    or raises `NotPermitted` or `CustomerInactive`. *(Proposed; customer checks are
+    implemented as `CustomerService.active_customer_for` and `require_history_customer`.)*
+  - Staff checks are implemented in [`app/services/staff_access.py`](../app/services/staff_access.py)
+    (#164): `StaffAccess.require(role)` returns the current `StaffAccount`, and
+    `require_assigned_restaurant_user(restaurant_id)` also checks the assignment. Both raise
+    `AuthenticationRequired` or `PermissionDenied`. Restaurant management and deliveries
+    both use it, and #151/#153 should too.
 - **How Thomas receives identity:** his checkout and order routes declare the matching
   pre-check dependency (which itself depends on `get_current_principal`) and pass the
   `Principal` to his services. Inside the

@@ -6,8 +6,10 @@
 from uuid import uuid4
 
 from app.core.workflow import workflow_lock
-from app.repositories.staff import StaffAccount, StaffRepository
+from app.repositories.staff import StaffRepository
 from app.schemas.customer import Principal
+# The two errors are re-exported for existing route and test imports.
+from app.services.staff_access import AuthenticationRequired, PermissionDenied, StaffAccess  # noqa: F401
 from app.repositories.restaurant import RestaurantRepository
 from app.schemas.restaurant import (
     Menu,
@@ -29,14 +31,6 @@ class MenuItemNotFoundError(Exception):
     """No item exists with the requested identifier under this restaurant."""
 
 
-class AuthenticationRequired(Exception):
-    """The caller has no current authenticated account."""
-
-
-class PermissionDenied(Exception):
-    """The caller lacks the required role or restaurant assignment."""
-
-
 class RestaurantService:
     """Provide restaurant discovery and management through the repository boundary."""
 
@@ -46,24 +40,8 @@ class RestaurantService:
     ) -> None:
         self.repository = repository
         self.principal = principal
-        self.staff = staff if staff is not None else StaffRepository()
-
-    def _require_staff(self, role: str) -> StaffAccount:
-        if self.principal is None:
-            raise AuthenticationRequired()
-        if self.principal.role != role:
-            raise PermissionDenied()
-        account = self.staff.get_staff(self.principal.account_id)
-        if account is None:
-            raise AuthenticationRequired()
-        if account.role != role:
-            raise PermissionDenied()
-        return account
-
-    @staticmethod
-    def _require_assignment(account: StaffAccount, restaurant_id: str) -> None:
-        if restaurant_id not in account.restaurant_ids:
-            raise PermissionDenied()
+        # Shared with the delivery workflow (#164) so staff rules are decided in one place.
+        self.access = StaffAccess(principal, staff)
 
     def list_restaurants(
         self, cuisine: str | None = None, *, name: str | None = None
@@ -98,7 +76,7 @@ class RestaurantService:
         return Menu(restaurant_id=record.id, items=record.menu_items)
 
     def create_restaurant(self, request: RestaurantCreate) -> Restaurant:
-        self._require_staff("administrator")
+        self.access.require("administrator")
 
         def add(records: list[RestaurantRecord]) -> None:
             existing_ids = {record.id for record in records}
@@ -116,14 +94,14 @@ class RestaurantService:
     def update_restaurant(
         self, restaurant_id: str, request: RestaurantUpdate
     ) -> Restaurant:
-        manager = self._require_staff("restaurant_user")
+        manager = self.access.require("restaurant_user")
         changes = request.model_dump(exclude_unset=True)
 
         def update(records: list[RestaurantRecord]) -> None:
             # Look up current state inside the mutation lock, never a stale snapshot.
             for record in records:
                 if record.id == restaurant_id:
-                    self._require_assignment(manager, restaurant_id)
+                    self.access.require_assignment(manager, restaurant_id)
                     for field, value in changes.items():
                         setattr(record, field, value)
                     return
@@ -142,7 +120,7 @@ class RestaurantService:
             record = next((r for r in records if r.id == restaurant_id), None)
             if record is None:
                 raise RestaurantNotFoundError(restaurant_id)
-            self._require_assignment(manager, restaurant_id)
+            self.access.require_assignment(manager, restaurant_id)
 
             existing_ids = {item.id for item in record.menu_items}
             identifier = str(uuid4())
@@ -152,7 +130,7 @@ class RestaurantService:
             record.menu_items.append(MenuItem(id=identifier, **request.model_dump()))
 
         with workflow_lock:
-            manager = self._require_staff("restaurant_user")
+            manager = self.access.require("restaurant_user")
             saved = self.repository.mutate_records(add)
         parent = next(record for record in saved if record.id == restaurant_id)
         return next(item for item in parent.menu_items if item.id == created_id)
@@ -167,7 +145,7 @@ class RestaurantService:
             parent = next((r for r in records if r.id == restaurant_id), None)
             if parent is None:
                 raise RestaurantNotFoundError(restaurant_id)
-            self._require_assignment(manager, restaurant_id)
+            self.access.require_assignment(manager, restaurant_id)
             item = next((i for i in parent.menu_items if i.id == item_id), None)
             if item is None:
                 raise MenuItemNotFoundError(item_id)
@@ -175,7 +153,7 @@ class RestaurantService:
                 setattr(item, field, value)
 
         with workflow_lock:
-            manager = self._require_staff("restaurant_user")
+            manager = self.access.require("restaurant_user")
             saved = self.repository.mutate_records(update)
         parent = next(record for record in saved if record.id == restaurant_id)
         return next(item for item in parent.menu_items if item.id == item_id)
