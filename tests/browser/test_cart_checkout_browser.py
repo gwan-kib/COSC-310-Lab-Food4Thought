@@ -46,7 +46,7 @@ def test_mocked_menu_add_sends_authenticated_contract_requests(page, live_server
 
     page.route("**/customers/me/cart", mock_cart)
     page.route("**/customers/me/cart/items", mock_cart)
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     page.evaluate("sessionStorage.setItem('food4thought.customer.token', 'mock-customer-token')")
     page.goto(f"{live_server}/app/#/restaurants/restaurant-001")
     expect(page.locator("#menu-list li")).to_have_count(2)

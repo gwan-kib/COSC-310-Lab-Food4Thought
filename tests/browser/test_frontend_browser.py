@@ -44,7 +44,7 @@ def _fail_with_500(route):
 
 
 def test_list_details_and_menu_load(page, live_server):
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     expect(_restaurant_buttons(page)).to_have_count(2)
 
     card = _restaurant_buttons(page).filter(has_text="Cedar Bowl")
@@ -68,7 +68,7 @@ def test_filtered_legacy_menu_shows_decimal_prices_without_writing(
     original = json.dumps(records).encode("utf-8")
     isolated_restaurants_path.write_bytes(original)
 
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     expect(_restaurant_buttons(page)).to_have_count(2)
     page.get_by_label("Cuisine").fill("japanese")
     page.get_by_role("button", name="Filter").click()
@@ -93,7 +93,7 @@ def test_filtered_legacy_menu_shows_decimal_prices_without_writing(
 
 def test_name_search_combines_with_the_cuisine_filter_and_clears(page, live_server):
     # #158: search by part of the name, narrow by cuisine, then clear both.
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     expect(_restaurant_buttons(page)).to_have_count(2)
 
     page.get_by_label("Restaurant name").fill("slice")
@@ -123,7 +123,7 @@ def test_clearing_selection_ignores_late_detail_responses(page, live_server):
 
     page.route(CEDAR_BOWL_DETAILS, hold)
     page.route(CEDAR_BOWL_MENU, hold)
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     _restaurant_buttons(page).filter(has_text="Cedar Bowl").click()
     expect(page.locator("#details-status")).to_have_text("Loading restaurant…")
     _wait_until(page, lambda: len(held) == 2, "the details and menu requests to be sent")
@@ -155,7 +155,7 @@ def test_malformed_deep_link_keeps_list_usable(page, live_server):
 
 def test_same_restaurant_can_be_retried_after_an_error(page, live_server):
     page.route(CEDAR_BOWL_DETAILS, _fail_with_500)
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     cedar_bowl = _restaurant_buttons(page).filter(has_text="Cedar Bowl")
     cedar_bowl.click()
     expect(page.locator("#details-status")).to_contain_text("Could not load restaurant")
@@ -193,7 +193,7 @@ def test_long_api_text_stays_within_a_phone_viewport(page, live_server, isolated
 
 def test_details_still_show_when_only_the_menu_fails(page, live_server):
     page.route(CEDAR_BOWL_MENU, _fail_with_500)
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     cedar_bowl = _restaurant_buttons(page).filter(has_text="Cedar Bowl")
     cedar_bowl.click()
 
@@ -229,7 +229,7 @@ def test_discovery_reports_list_request_failures(page, live_server, failure, exp
             route.fulfill(status=503, json={"detail": ""})
 
     page.route("**/restaurants", fail_list)
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
 
     expect(page.locator("#list-status")).to_have_text(f"Could not load restaurants: {expected}")
     expect(_restaurant_buttons(page)).to_have_count(0)

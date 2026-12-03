@@ -19,6 +19,7 @@ CUSTOMER = "customer"                # any customer, including an inactive one (
 ACTIVE_CUSTOMER = "active_customer"  # an active customer; inactive customers get 403
 MANAGER = "assigned_restaurant_user"  # a restaurant user assigned to the restaurant in the path
 ADMIN = "administrator"
+SIGNED_IN = "any_signed_in"  # any valid session, whatever its role (#177)
 
 MATRIX = {
     ("get", "/health"): PUBLIC,
@@ -27,6 +28,7 @@ MATRIX = {
     ("get", "/restaurants/{restaurant_id}/menu"): PUBLIC,
     ("post", "/customers"): PUBLIC,
     ("post", "/auth/login"): PUBLIC,
+    ("get", "/auth/session"): SIGNED_IN,
     ("post", "/restaurants"): ADMIN,
     ("patch", "/restaurants/{restaurant_id}"): MANAGER,
     ("post", "/restaurants/{restaurant_id}/menu/items"): MANAGER,
@@ -83,8 +85,8 @@ def concrete(path, restaurant=R1):
 
 
 def allowed_roles(policy):
-    return {PUBLIC: {CUSTOMER, MANAGER, ADMIN}, CUSTOMER: {CUSTOMER}, ACTIVE_CUSTOMER: {CUSTOMER},
-            MANAGER: {MANAGER}, ADMIN: {ADMIN}}[policy]
+    return {PUBLIC: {CUSTOMER, MANAGER, ADMIN}, SIGNED_IN: {CUSTOMER, MANAGER, ADMIN},
+            CUSTOMER: {CUSTOMER}, ACTIVE_CUSTOMER: {CUSTOMER}, MANAGER: {MANAGER}, ADMIN: {ADMIN}}[policy]
 
 
 @pytest.fixture
@@ -155,6 +157,7 @@ SUCCESS = {
     ("get", "/restaurants/{restaurant_id}/menu"): (None, 200, lambda body: body["items"]),
     ("post", "/customers"): (None, 201, lambda body: body["email"] == "audit@example.invalid"),
     ("post", "/auth/login"): (_valid_login, 200, lambda body: body["access_token"]),
+    ("get", "/auth/session"): (None, 200, lambda body: body == {"role": "customer"}),
     ("post", "/restaurants"): (None, 201, lambda body: body["name"] == "Audit Cafe"),
     ("patch", "/restaurants/{restaurant_id}"): (None, 200, lambda body: body["description"] == "Audited"),
     ("post", "/restaurants/{restaurant_id}/menu/items"): (None, 201, lambda body: body["name"] == "Audit soup"),
@@ -183,7 +186,7 @@ SUCCESS = {
 
 
 def allowed_caller(policy):
-    return {PUBLIC: None, CUSTOMER: "customer_a", ACTIVE_CUSTOMER: "customer_a",
+    return {PUBLIC: None, SIGNED_IN: "customer_a", CUSTOMER: "customer_a", ACTIVE_CUSTOMER: "customer_a",
             MANAGER: "restaurant_user", ADMIN: "administrator"}[policy]
 
 
@@ -304,6 +307,19 @@ def test_operations_document_their_authorization_errors():
     for method, path in PROTECTED:
         operation = paths[path][method]
         assert operation.get("security") == [{"HTTPBearer": []}], (method, path)
-        assert {"401", "403"} <= set(operation["responses"]), (method, path)
+        # Every role may check its own session, so only role-restricted routes document 403.
+        refusals = {"401"} if MATRIX[(method, path)] == SIGNED_IN else {"401", "403"}
+        assert refusals <= set(operation["responses"]), (method, path)
     for method, path in [key for key in OPERATIONS if MATRIX[key] == PUBLIC]:
         assert "security" not in paths[path][method], (method, path)
+
+
+@pytest.mark.parametrize(("key", "expected"), [
+    ("restaurant_user", {"role": "restaurant_user", "restaurant_ids": [R1]}),
+    ("administrator", {"role": "administrator"}),
+])
+def test_every_role_reads_only_its_own_session(client, stores, auth_accounts, key, expected):
+    before = snapshot(stores)
+    response = client.get("/auth/session", headers=auth_accounts.headers(key))
+    assert (response.status_code, response.json()) == (200, expected)
+    assert snapshot(stores) == before

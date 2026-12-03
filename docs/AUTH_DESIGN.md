@@ -56,6 +56,7 @@ sign-in screen was checked.
 | Login | One `POST /auth/login` for every role. Body `{"email", "password"}`, response `{"access_token", "token_type": "bearer", "role"}` | Matches the mockup's single sign-in form. Emails are unique across `customers.json` and `staff.json`, so the email finds exactly one account; `role` tells the frontend which screens to show. Adding `role` to the M2 contract's response is backward compatible. |
 | Manager workspace metadata (#168) | Successful manager login also returns `restaurant_ids`, an array that may be empty. The field is omitted for administrators and customers. | The browser uses the list to choose a workspace and offer editing links. The service checks current assignments separately for protected operations. |
 | Token | `secrets.token_urlsafe(32)`: an opaque 256-bit random string, returned once | Nothing inside it to decode or forge. |
+| Entry session check (#170) | `GET /auth/session` accepts the existing bearer token and returns only the current role and manager `restaurant_ids` (omitted for other roles). | The default entry validates staff sessions and refreshes assignments before routing; customer entry uses the existing profile check. Missing/expired tokens return 401, storage failures 500. No new token is issued. |
 | Token storage | `data/sessions.json` (`SESSIONS_DATA_PATH`) keeps the token's SHA-256 digest, `account_id`, `account_type`, `issued_at`, `expires_at` | A leaked sessions file contains no usable tokens. SHA-256 is enough because the token is long and random; slow hashing is only needed for human-chosen passwords. |
 | Lifetime (proposed) | 24 hours, then 401 and sign in again | Limits how long a stolen token works. Services take an injectable clock so tests are deterministic. |
 | Transport | `Authorization: Bearer <token>` header | Agreed in the M2 contract; easy to send from tests, Swagger and the frontend. |
@@ -159,7 +160,7 @@ that a manager is refused at an unassigned restaurant, including straight after 
 is removed from an existing session. Another customer's order IDs are covered by
 [`test_customer_resource_protection.py`](../tests/test_customer_resource_protection.py), and other-restaurant orders by
 [`test_deliveries.py`](../tests/test_deliveries.py). No gaps were found in the routes on `main` plus #152. The fulfillment
-routes from #151/#153 and the session check from #177 must be added to `MATRIX` and `SUCCESS` when they merge, with their cross-restaurant order and delivery IDs; #160 stays open until that is done. Every no-change check also covers the read-only driver roster.
+routes from #151/#153 must be added to `MATRIX` and `SUCCESS` when they merge (the #177 session check, `GET /auth/session`, is covered: any signed-in role reads only its own role and assignments), with their cross-restaurant order and delivery IDs; #160 stays open until that is done. Every no-change check also covers the read-only driver roster.
 
 **M1 compatibility:** paths, request bodies and responses of the eight M1 operations do
 not change. The four management writes now require a staff token. That is a breaking
