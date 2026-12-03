@@ -418,3 +418,5 @@ button.restaurant[aria-current="true"] { background: var(--green-wash); border-c
 .report-table thead th { font-size: .9rem; }
 .report-table td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
 .report-table thead th:last-child { text-align: end; }
+/* Stable IDs under report labels (#157 review) keep rows with the same saved name apart. */
+.report-id { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }

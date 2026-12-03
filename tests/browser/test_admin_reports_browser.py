@@ -127,3 +127,62 @@ def test_failures_and_expired_session_are_reported(page, live_server, staff_brow
     page.get_by_role("button", name="Refresh reports").click()
     expect(page.locator("#reports-status")).to_contain_text("sign in again")
     assert page.evaluate("sessionStorage.getItem('food4thought.staff.token')") is None
+
+
+@pytest.mark.parametrize("staff_browser_session", ["administrator"], indirect=True)
+@pytest.mark.parametrize("body", [
+    "",                                    # empty 200 body
+    "{not json",                           # invalid JSON
+    '{"rows": []}',                        # an object instead of an array
+    '[null]',                              # a row that is not an object
+    '[{"restaurant_id": "restaurant-001"}]',  # a row missing its fields
+    '[{"restaurant_id": "r", "restaurant_name": "R", "item_id": "i", "item_name": "I", "quantity": -1}]',
+])
+def test_an_unreadable_successful_report_only_affects_its_own_table(
+    page, live_server, staff_browser_session, m2_store_paths, body
+):
+    m2_store_paths["orders"].write_text(json.dumps(ORDERS), encoding="utf-8")
+    page.route("**/admin/reports/most-ordered-items", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=body))
+    _open_reports(page, live_server)
+
+    expect(page.locator("#items-status")).to_contain_text("could not read")
+    expect(_rows(page, "items-table")).to_have_count(0)
+    # The other two reports still render, and the page reports no script errors.
+    expect(_rows(page, "revenue-table")).to_have_count(2)
+    expect(_rows(page, "counts-table")).to_have_count(7)
+    expect(page.locator("#reports-status")).to_have_text("")
+    assert page.page_errors == []
+
+
+@pytest.mark.parametrize("staff_browser_session", ["administrator"], indirect=True)
+def test_a_slow_report_does_not_hold_back_the_others(page, live_server, staff_browser_session, m2_store_paths):
+    m2_store_paths["orders"].write_text(json.dumps(ORDERS), encoding="utf-8")
+    held = []
+    page.route("**/admin/reports/restaurant-revenue", lambda route: held.append(route))
+    _open_reports(page, live_server)
+
+    expect(_rows(page, "counts-table")).to_have_count(7)
+    expect(_rows(page, "items-table")).to_have_count(3)
+    expect(page.locator("#revenue-status")).to_contain_text("Loading")
+    expect(_rows(page, "revenue-table")).to_have_count(0)
+
+    held[0].continue_()
+    expect(_rows(page, "revenue-table")).to_have_count(2)
+    expect(page.locator("#revenue-status")).to_have_text("")
+    expect(page.locator("#reports-status")).to_have_text("")
+
+
+@pytest.mark.parametrize("staff_browser_session", ["administrator"], indirect=True)
+def test_items_with_the_same_saved_name_show_their_stable_ids(
+    page, live_server, staff_browser_session, m2_store_paths
+):
+    orders = [_order("a", "pending", "restaurant-001", "Cedar Bowl", "item-001", "Soup", 2, "5.00"),
+              _order("b", "pending", "restaurant-002", "Cedar Bowl", "item-009", "Soup", 1, "5.00")]
+    m2_store_paths["orders"].write_text(json.dumps(orders), encoding="utf-8")
+    _open_reports(page, live_server)
+
+    rows = _rows(page, "items-table")
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0).locator(".report-id")).to_have_text(["item-001", "restaurant-001"])
+    expect(rows.nth(1).locator(".report-id")).to_have_text(["item-009", "restaurant-002"])
