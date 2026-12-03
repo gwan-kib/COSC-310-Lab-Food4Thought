@@ -21,6 +21,7 @@ from app.services.auth import AuthService, AuthenticationRequiredError
 from app.services.catalog import RestaurantCatalog
 from app.services.checkout import CheckoutService
 from app.services.customer import CustomerService
+from contracts.order_view import view_of
 from contracts.auth import FIXED_NOW
 
 URL = "/customers/me/orders/"
@@ -56,7 +57,7 @@ def test_owner_reads_complete_saved_order_without_writes(client, auth_accounts, 
     before = stores(auth_accounts.paths)
     response = client.get(URL + saved_order["id"], headers=auth_accounts.headers("customer_a"))
     assert response.status_code == 200
-    assert response.json() == saved_order
+    assert response.json() == view_of(saved_order)
     assert response.json()["total"] == "39.00"
     assert stores(auth_accounts.paths) == before
 
@@ -101,7 +102,7 @@ def test_deactivated_owner_can_still_read_order_with_old_token(client, auth_acco
     assert client.post("/customers/me/deactivate", headers=headers).status_code == 200
     before = stores(auth_accounts.paths)
     response = client.get(URL + saved_order["id"], headers=headers)
-    assert response.status_code == 200 and response.json() == saved_order
+    assert response.status_code == 200 and response.json() == view_of(saved_order)
     assert stores(auth_accounts.paths) == before
 
 
@@ -216,7 +217,7 @@ def test_openapi_documents_order_schema_security_and_errors(client):
     assert operation["security"] == [{"HTTPBearer": []}]
     assert set(operation["responses"]) == {"200", "401", "403", "404", "500"}
     assert operation["responses"]["200"]["content"]["application/json"]["schema"] == {
-        "$ref": "#/components/schemas/Order"}
+        "$ref": "#/components/schemas/OrderView"}
 
 
 def test_real_account_cart_checkout_and_detail_preserve_history_after_reload(client, auth_accounts):
@@ -258,10 +259,10 @@ def test_real_account_cart_checkout_and_detail_preserve_history_after_reload(cli
         response = restarted_client.get(URL + order_id, headers=headers)
     assert response.status_code == 200
     order = response.json()
-    assert order == purchased.response.order.model_dump(mode="json")
+    assert order == view_of(purchased.response.order.model_dump(mode="json"))
     assert (order["customer_id"], order["restaurant_id"], order["source_cart_id"], order["source_cart_revision"]) == (
         customer.json()["id"], "restaurant-001", cart["id"], cart["revision"])
     assert order["delivery_address"] == "10 Original Street"
     assert order["items"][0]["unit_price"] == "12.50" and order["total"] == "25.00"
-    assert OrderRepository().get_order(order_id).model_dump(mode="json") == order
+    assert view_of(OrderRepository().get_order(order_id).model_dump(mode="json")) == order
     assert stores(auth_accounts.paths) == before

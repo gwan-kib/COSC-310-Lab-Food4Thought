@@ -14,7 +14,7 @@ from app.core.storage import StorageFailure
 from app.core.workflow import workflow_lock
 from app.repositories.order import OrderRepository
 from app.repositories.restaurant import RestaurantDataError
-from app.schemas.order import CheckoutRequest, CheckoutResponse, Order, PurchasedItem
+from app.schemas.order import CheckoutReceipt, CheckoutRequest, Order, PurchasedItem
 from app.schemas.restaurant import Restaurant
 
 
@@ -77,7 +77,7 @@ class CheckoutResult:
     """The route can select 201 or 200 while keeping the same public body."""
 
     created: bool
-    response: CheckoutResponse
+    response: CheckoutReceipt
 
 
 _price = TypeAdapter(Money)
@@ -117,7 +117,7 @@ class CheckoutService[Principal]:
                 raise
             except (OSError, StorageFailure, RestaurantDataError, ValidationError) as exc:
                 raise CheckoutDataError() from exc
-            return CheckoutResult(created, CheckoutResponse(order=order, cart_reset_pending=pending))
+            return CheckoutResult(created, CheckoutReceipt(order=order, cart_reset_pending=pending))
 
     def _new_order(self, customer: Customer, cart: Cart, request: CheckoutRequest) -> Order:
         if cart.revision != request.cart_revision:

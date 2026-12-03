@@ -274,6 +274,11 @@ revision 2, return `cart_reset_pending: true` so the client can retry that
 revision. If the read confirms the purchased revision is gone, return
 `cart_reset_pending: false`. If the cart cannot be read, return `true`.
 
+> **Later change (M3, #152).** Checkout, order history and order details now return the
+> [M3 contract](milestone3/M3_WORKFLOW_CONTRACT.md#api-handoff)'s `OrderView`: the saved
+> snapshot below plus nullable `delivery_status` and `driver_name`. The stored delivery
+> record and driver IDs are never included. The M2 text below is kept as history.
+
 ## Order history implementation (#92)
 
 [`OrderHistoryService.list_orders(principal)`](../app/services/order_history.py)

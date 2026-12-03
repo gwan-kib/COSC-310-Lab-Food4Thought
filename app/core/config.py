@@ -53,3 +53,11 @@ def get_carts_data_path() -> Path:
     if override:
         return Path(override)
     return Path(__file__).resolve().parents[2] / "data" / "carts.json"
+
+
+def get_drivers_data_path() -> Path:
+    """Resolve the backend-owned driver roster (#152) when constructing the repository."""
+    override = os.getenv("DRIVERS_DATA_PATH")
+    if override:
+        return Path(override)
+    return Path(__file__).resolve().parents[2] / "data" / "drivers.json"

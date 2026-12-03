@@ -1,5 +1,6 @@
 """Persist Food4Thought order snapshots and find receipts for repeated checkouts.
-Validate the complete store and replace it atomically only after a successful append.
+Validate the complete store and replace it atomically only after a successful append or
+fulfillment update, so an order and its nested delivery always change together.
 """
 
 import os
@@ -72,12 +73,33 @@ class OrderRepository:
             records.append(order)
             self._replace(records)
 
+    def replace_order(self, order: Order) -> None:
+        """Save a changed version of an existing order in one atomic replacement.
+
+        Only fulfillment fields may differ; the purchase snapshot must be unchanged.
+        """
+        with _mutation_lock:
+            records = self._read()
+            try:
+                order = Order.model_validate(order.model_dump())
+            except ValidationError as exc:
+                raise OrderDataError("Order data is unavailable") from exc
+            index = next((i for i, existing in enumerate(records) if existing.id == order.id), None)
+            if index is None:
+                raise OrderDataError("Order data is unavailable")
+            fulfillment = {"status", "delivery"}
+            if records[index].model_dump(exclude=fulfillment) != order.model_dump(exclude=fulfillment):
+                raise OrderDataError("Order data is unavailable")
+            records[index] = order
+            self._replace(records)
+
     def _replace(self, records: list[Order]) -> None:
         temporary_path = None
         try:
             with NamedTemporaryFile(dir=self.path.parent, prefix=f".{self.path.name}.",
                                     suffix=".tmp", delete=False) as output:
                 temporary_path = Path(output.name)
+                # Order omits an absent delivery, so pre-M3 records are stored exactly as before.
                 output.write(_orders.dump_json(records, indent=2))
                 output.write(b"\n")
             os.replace(temporary_path, self.path)

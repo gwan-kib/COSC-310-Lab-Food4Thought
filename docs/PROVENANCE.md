@@ -1359,3 +1359,15 @@ its pending-auth and local-only status.
 - PR or commit: [PR #174](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/174), branch `feature/156-reports`.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Review follow-up (PR #174, 2026-12-02, Claude): added a store with a nonzero count for every lifecycle state (including Confirmed and Ready, and `pending` beside legacy `placed`) and a counting repository proving each report reads the order store exactly once. Test-only change; `tests/test_reports.py` passes 27. Student review of this follow-up: pending.
+
+### Entry 104: Delivery creation and driver assignment (#152)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #152.
+- Artifact: `app/services/delivery.py`, `app/api/routes/deliveries.py`, `app/repositories/driver.py`, `data/drivers.json`, the nested `Delivery`, `OrderView`, `DeliveryView` and `AssignDriverRequest` models and the `CheckoutReceipt`/`CheckoutResponse` split in `app/schemas/order.py`, `OrderRepository.replace_order`, the `DRIVERS_DATA_PATH` setting, the customer order routes' `OrderView` responses, `tests/test_deliveries.py`, `tests/contracts/order_view.py`, updated order/checkout/report/OpenAPI tests, and README, DATA_MODEL, FIRST_TIME_SETUP and M2 contract notes.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Let the assigned restaurant user create one delivery for a Ready order, assign a roster driver and read the delivery, following the M3 workflow contract.
+- Influence: Claude implemented the contract's embedded-delivery design: the delivery is stored inside its order, every change is one atomic replacement of the order store under the shared workflow lock, the driver's name is copied at assignment, repeats return the saved result without writing, and contradictory order/delivery pairs are rejected as corrupt data. Customer order responses became `OrderView` (snapshot plus `delivery_status` and `driver_name`) so driver IDs and the delivery record stay staff-only. Order status transitions, the restaurant order queue and pickup/completion remain with #151/#153.
+- Validation: `tests/test_deliveries.py` (55 cases) failed before the implementation (55 failed) and passes after. It covers the roster, creation, repeats, non-Ready states, missing and other-restaurant orders, driver assignment, replacement conflicts, unknown drivers, invalid bodies, a roster rename, the customer view, 401/403 for every route, a removed assignment, reload, a failed replacement and contradictory stored records. Existing order, checkout, report and OpenAPI tests were updated for the `OrderView` fields. `python -m pytest -q --ignore=tests/browser` passed 993 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
+- PR or commit: Branch `feature/152-deliveries` (built on `feature/156-reports` for the M3 statuses).
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.

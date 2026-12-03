@@ -45,6 +45,11 @@ OPERATIONS = {
     ("get", "/admin/reports/restaurant-revenue"): {200, 401, 403, 500},
     ("get", "/admin/reports/most-ordered-items"): {200, 401, 403, 500},
     ("get", "/admin/reports/order-counts-by-status"): {200, 401, 403, 500},
+    # M3 delivery creation and driver assignment (#152).
+    ("get", "/restaurants/{restaurant_id}/drivers"): {200, 401, 403, 500},
+    ("post", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200, 201, 401, 403, 404, 409, 500},
+    ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200, 401, 403, 404, 500},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): {200, 401, 403, 404, 409, 422, 500},
 }
 
 BODY_MODELS = {
@@ -58,6 +63,7 @@ BODY_MODELS = {
     ("post", "/customers/me/cart/items"): "AddCartItemRequest",
     ("patch", "/customers/me/cart/items/{item_id}"): "UpdateCartQuantityRequest",
     ("post", "/customers/me/checkout"): "CheckoutRequest",
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): "AssignDriverRequest",
 }
 
 # Return models, including the separately documented existing/new cart and
@@ -81,7 +87,11 @@ SUCCESS_MODELS = {
     ("delete", "/customers/me/cart/items/{item_id}"): {200: "CartView"},
     ("delete", "/customers/me/cart/items"): {200: "CartView"},
     ("post", "/customers/me/checkout"): {200: "CheckoutResponse", 201: "CheckoutResponse"},
-    ("get", "/customers/me/orders/{order_id}"): {200: "Order"},
+    # Since #152 customers get OrderView: the snapshot plus delivery stage and driver name.
+    ("get", "/customers/me/orders/{order_id}"): {200: "OrderView"},
+    ("post", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200: "DeliveryView", 201: "DeliveryView"},
+    ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200: "DeliveryView"},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): {200: "DeliveryView"},
 }
 
 PUBLIC = {
@@ -179,7 +189,8 @@ def test_response_shapes_include_m1_and_m2_models(schema):
 
     for key, model in [
         (("get", "/restaurants"), "Restaurant"),
-        (("get", "/customers/me/orders"), "Order"),
+        (("get", "/customers/me/orders"), "OrderView"),
+        (("get", "/restaurants/{restaurant_id}/drivers"), "Driver"),
     ]:
         body = _response_schema(_operation(schema, key), 200)
         assert body["type"] == "array"
@@ -218,7 +229,9 @@ def test_validation_responses_are_not_removed_from_real_input_boundaries(schema)
 
 def test_public_schema_excludes_storage_records_and_protects_examples(schema):
     models = schema["components"]["schemas"]
-    assert {"Customer", "CartView", "Order", "CheckoutResponse"} <= set(models)
+    assert {"Customer", "CartView", "OrderView", "CheckoutResponse", "DeliveryView"} <= set(models)
+    # The stored order (with its staff-only delivery record) is never a public response.
+    assert "Order" not in models
     assert not {"StoredCustomer", "SessionRecord", "CartRecord", "RestaurantRecord"} & set(models)
     assert not {"password", "password_hash", "role"} & set(models["Customer"]["properties"])
     assert not {"customer_id", "unit_price", "total"} & set(
@@ -226,8 +239,11 @@ def test_public_schema_excludes_storage_records_and_protects_examples(schema):
     )
     assert models["CartView"]["properties"]["total"]["pattern"].endswith(r"\.[0-9]{2}$")
     # M3 widened the readable statuses; new M2 checkouts still save `placed`.
-    assert set(models["Order"]["properties"]["status"]["enum"]) == {
+    assert set(models["OrderView"]["properties"]["status"]["enum"]) == {
         "placed", "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"}
+    # Customers see the delivery stage and saved driver name, never the driver's ID (#152).
+    assert {"delivery_status", "driver_name"} <= set(models["OrderView"]["properties"])
+    assert "delivery" not in models["OrderView"]["properties"]
     assert models["MenuItem"]["properties"]["available"]["type"] == "boolean"
 
     examples = json.loads(

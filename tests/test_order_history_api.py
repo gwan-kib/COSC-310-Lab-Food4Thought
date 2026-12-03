@@ -23,6 +23,7 @@ from app.services.auth import AuthenticationRequiredError
 from app.services.catalog import RestaurantCatalog
 from app.services.checkout import CheckoutService
 from app.services.customer import CustomerService
+from contracts.order_view import view_of
 from contracts.auth import FIXED_NOW
 
 HISTORY = "/customers/me/orders"
@@ -73,8 +74,8 @@ def test_history_is_scoped_ordered_and_read_only(client, m2_store_paths, auth_ac
     before = store_bytes(m2_store_paths)
     ada = client.get(HISTORY + "?customer_id=customer-002", headers=auth_accounts.headers("customer_a"))
     ben = client.get(HISTORY, headers=auth_accounts.headers("customer_b"))
-    assert (ada.status_code, ada.json()) == (200, [independent_orders[0], independent_orders[2]])
-    assert (ben.status_code, ben.json()) == (200, [independent_orders[1]])
+    assert (ada.status_code, ada.json()) == (200, [view_of(independent_orders[0]), view_of(independent_orders[2])])
+    assert (ben.status_code, ben.json()) == (200, [view_of(independent_orders[1])])
     assert store_bytes(m2_store_paths) == before
 
 
@@ -127,7 +128,7 @@ def test_inactive_customer_can_read_with_old_and_new_tokens(client, m2_store_pat
     before = store_bytes(m2_store_paths)
     for headers in [old_headers, {"Authorization": f"Bearer {login.json()['access_token']}"}]:
         response = client.get(HISTORY, headers=headers)
-        assert (response.status_code, response.json()) == (200, [independent_orders[0], independent_orders[2]])
+        assert (response.status_code, response.json()) == (200, [view_of(independent_orders[0]), view_of(independent_orders[2])])
     assert store_bytes(m2_store_paths) == before
 
 
@@ -229,7 +230,7 @@ def test_real_purchase_survives_profile_menu_changes_and_fresh_history_app(clien
     m2_store_paths["restaurants"].write_text(json.dumps(restaurants), encoding="utf-8")
     before = store_bytes(m2_store_paths)
     response = client.get(HISTORY, headers=headers)
-    assert (response.status_code, response.json()) == (200, [order.model_dump(mode="json")])
+    assert (response.status_code, response.json()) == (200, [view_of(order.model_dump(mode="json"))])
 
     from app.api.routes.order_history import router
 
@@ -251,6 +252,6 @@ def test_history_openapi_documents_bearer_array_and_errors(client):
     responses = operation["responses"]
     assert set(responses) == {"200", "401", "403", "500"}
     body = responses["200"]["content"]["application/json"]["schema"]
-    assert body["type"] == "array" and body["items"] == {"$ref": "#/components/schemas/Order"}
+    assert body["type"] == "array" and body["items"] == {"$ref": "#/components/schemas/OrderView"}
     for code in ["401", "403", "500"]:
         assert responses[code]["content"]["application/json"]["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}
