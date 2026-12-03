@@ -238,9 +238,9 @@ def test_public_schema_excludes_storage_records_and_protects_examples(schema):
         models["AddCartItemRequest"]["properties"]
     )
     assert models["CartView"]["properties"]["total"]["pattern"].endswith(r"\.[0-9]{2}$")
-    # M3 widened the readable statuses; new M2 checkouts still save `placed`.
+    # The public receipt uses M3 lifecycle names, including for purchases saved in M2.
     assert set(models["OrderView"]["properties"]["status"]["enum"]) == {
-        "placed", "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"}
+        "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"}
     # Customers see the delivery stage and saved driver name, never the driver's ID (#152).
     assert {"delivery_status", "driver_name"} <= set(models["OrderView"]["properties"])
     assert "delivery" not in models["OrderView"]["properties"]
