@@ -1383,3 +1383,18 @@ its pending-auth and local-only status.
 - PR or commit: [PR #175](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/175), branch `feature/154-my-orders` (built on `feature/156-reports` for the M3 statuses).
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Review follow-up (PR #175, 2026-12-02, Claude): the receipt now shows the customer-facing delivery stage from `delivery_status` (Waiting for a driver, Driver assigned, On the way, Delivered) beside the saved driver name. New browser tests cover genuine `pending` beside legacy `placed`, another customer's receipt opened by URL, a network failure recovered by Refresh orders, and each delivery stage (mocked until #152/#153). The four delivery-stage cases failed before the change; the file passes 14. Cancellation controls wait for the #151 API and are tracked on #154. Student review of this follow-up: pending.
+
+- Merge reconciliation (PR #175; ChatGPT, `AI-GENERATED`; requested by Gwantana Kiboigo): combined My Orders and administrator Reports navigation, CSS, README rows and provenance entries when integrating main. Validation: compared both versions against their common ancestor; combined CI and student review pending.
+
+### Entry 103: Administrator reports page (#157)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #157.
+- Artifact: `frontend/reports.html`, `frontend/reports.js`, the administrator **Reports** header link in `frontend/session-navigation.js`, report table styles, `tests/browser/test_admin_reports_browser.py` and the README.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Show the three #156 reports to administrators in the deployed app.
+- Influence: Claude built a read-only page that loads each report separately, so one failure does not hide the others. It states the delivered-only and all-statuses scopes in the headings, shows the historical labels returned by the API, keeps quantities exact, and lets 401/403 from the API decide access, shown once for the page. It handles loading, empty, signed-out, 500 and network-failure states, and adds a Reports link for administrators next to their existing Create restaurant workspace.
+- Validation: The six browser tests failed before the page existed and pass after it. They cover all three tables with historical labels and no writes, a newly delivered order after refresh, empty data with the navigation link and the existing workspace, a restaurant manager refused by the backend, a signed-out visitor with no requests, and per-report 500 plus page-wide 401. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
+- PR or commit: [PR #176](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/176), branch `feature/157-admin-reports-page` (built on `feature/156-reports`).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #176, 2026-12-02, Claude): each report now renders as soon as its own response arrives, and a successful response that is not an array of well-formed rows shows a report-specific error without stopping the others. Item and restaurant names in the item ranking show their stable IDs underneath. Three new browser tests (8 cases: six unreadable bodies, a held slow report, and matching names) failed before the change and pass after; the file passes 14. Student review of this follow-up: pending.

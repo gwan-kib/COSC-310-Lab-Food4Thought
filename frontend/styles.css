@@ -410,6 +410,17 @@ button.restaurant[aria-current="true"] { background: var(--green-wash); border-c
   .menu-item-controls { align-items: flex-start; }
 }
 
+/* Administrator reports (#157): readable tables that scroll sideways on narrow screens. */
+.reports-layout .panel { margin-top: var(--space-4); overflow-x: auto; }
+.report-note { color: var(--muted); }
+.report-table { width: 100%; border-collapse: collapse; }
+.report-table th, .report-table td { text-align: start; padding: var(--space-2); border-bottom: 1px solid #d8e6dc; overflow-wrap: anywhere; }
+.report-table thead th { font-size: .9rem; }
+.report-table td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.report-table thead th:last-child { text-align: end; }
+/* Stable IDs under report labels (#157 review) keep rows with the same saved name apart. */
+.report-id { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+
 /* My Orders (#154): active and past lists side by side, stacked on narrow screens. */
 .orders-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-4); }
 .order-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }

@@ -48,7 +48,9 @@ function renderSessionNavigation() {
       forgetStaffToken();
       window.location.replace("./");
     });
-    renderedControls.push(workspace, link("account.html", "Switch account", "person"), signOut);
+    // Administrators also read the platform reports (#157); the API still checks the role.
+    const reports = admin ? [link("reports.html", "Reports", "fact_check")] : [];
+    renderedControls.push(workspace, ...reports, link("account.html", "Switch account", "person"), signOut);
   } else {
     renderedControls.push(link(staffSignInHref(), "Staff sign in", "admin_panel_settings"));
   }
