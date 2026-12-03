@@ -1398,3 +1398,15 @@ its pending-auth and local-only status.
 - PR or commit: [PR #176](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/176), branch `feature/157-admin-reports-page` (built on `feature/156-reports`).
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Review follow-up (PR #176, 2026-12-02, Claude): each report now renders as soon as its own response arrives, and a successful response that is not an array of well-formed rows shows a report-specific error without stopping the others. Item and restaurant names in the item ranking show their stable IDs underneath. Three new browser tests (8 cases: six unreadable bodies, a held slow report, and matching names) failed before the change and pass after; the file passes 14. Student review of this follow-up: pending.
+
+### Entry 108: Stop hung CI test runs early with a stack dump
+
+- Student(s): Sreeram Nara (`SreeramNara`).
+- Artifact: the test step in `.github/workflows/ci.yml` and the CI note in `docs/TESTING.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Several CI runs (#174, #176, #180 on 2026-12-02/03) hung for hours at the start of the first non-browser test file, right after the browser tests. The hang never reproduced locally (two full runs on the same commit passed in about 70 s).
+- Influence: Claude added pytest's built-in `faulthandler_timeout=120` with `faulthandler_exit_on_timeout`, so a stuck test prints every thread's stack and ends pytest, and set a 15-minute step timeout as a backstop. Test code and behaviour are unchanged.
+- Validation: A deliberately sleeping test with `-o faulthandler_timeout=3 -o faulthandler_exit_on_timeout=true` printed the stack dump and exited with status 1 after 3 s. The repository suite with the same options passes locally. The root cause of the hang is still unknown; the dump from the next occurrence should identify it.
+- PR or commit: Branch `ci/test-hang-timeout`.
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this change.
