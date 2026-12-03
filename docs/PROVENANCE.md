@@ -1382,3 +1382,15 @@ its pending-auth and local-only status.
 - Validation: `tests/test_deliveries.py` (55 cases) failed before the implementation (55 failed) and passes after. It covers the roster, creation, repeats, non-Ready states, missing and other-restaurant orders, driver assignment, replacement conflicts, unknown drivers, invalid bodies, a roster rename, the customer view, 401/403 for every route, a removed assignment, reload, a failed replacement and contradictory stored records. Existing order, checkout, report and OpenAPI tests were updated for the `OrderView` fields. `python -m pytest -q --ignore=tests/browser` passed 993 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
 - PR or commit: Branch `feature/152-deliveries` (built on `feature/156-reports` for the M3 statuses).
 - Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.
+
+### Entry 106: Authorization audit across the M3 API (#160)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #160.
+- Artifact: `tests/test_authorization_matrix.py` and the M3 rows and audit note in `docs/AUTH_DESIGN.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Check every API operation against the agreed role and ownership matrix with direct requests, and keep that check complete as routes are added.
+- Influence: Claude encoded the access matrix as data, checked it against the live OpenAPI inventory, and generated direct-request checks for anonymous, invalid and expired tokens, each role, inactive customers, unassigned restaurants and removed assignments. All of them verify that a refused request changes no store.
+- Validation: `tests/test_authorization_matrix.py` passes 126 cases. No authorization gap was found, so no defect issue was opened. To confirm the audit can fail, removing the restaurant-assignment check from `DeliveryService` temporarily made 8 cases fail; the change was reverted.
+- PR or commit: Branch `feature/160-authorization-audit` (built on `feature/152-deliveries`).
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.

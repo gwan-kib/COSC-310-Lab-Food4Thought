@@ -144,6 +144,20 @@ an ID the client can change. The only client-supplied IDs are order IDs and rest
 | Another customer's order ID | 401 | 404, same as missing | 404 | 403 | 403 |
 | Create restaurant (`POST /restaurants`) | 401 | 403 | 403 | 403 | Allow |
 | Update restaurant, add/update menu item, change availability | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; missing restaurant 404 | 403 |
+| M3 reports (`GET /admin/reports/*`, #156) | 401 | 403 | 403 | 403 | Allow, with no restaurant assignment needed |
+| Driver roster, create/read delivery, assign driver (#152) | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; an order at another restaurant is 404, same as missing | 403 |
+
+**M3 audit (#160).** [`tests/test_authorization_matrix.py`](../tests/test_authorization_matrix.py)
+holds this table as code (`MATRIX`) and fails if any documented operation is missing from it,
+so every new route needs an explicit decision. For every protected operation it sends direct
+requests with no token, a made-up token and an expired token (401), with each role that is not
+allowed (403, no store changes), and with the allowed role (not 401/403). It also checks that
+an inactive customer keeps read access but every write returns 403 `Customer is inactive`, and
+that a manager is refused at an unassigned restaurant, including straight after the assignment
+is removed from an existing session. Another customer's order IDs are covered by
+[`test_customer_resource_protection.py`](../tests/test_customer_resource_protection.py), and other-restaurant orders by
+[`test_deliveries.py`](../tests/test_deliveries.py). No gaps were found in the routes on `main` plus #152. The fulfillment
+routes from #151/#153 and the session check from #177 must be added to `MATRIX` when they merge.
 
 **M1 compatibility:** paths, request bodies and responses of the eight M1 operations do
 not change. The four management writes now require a staff token. That is a breaking
