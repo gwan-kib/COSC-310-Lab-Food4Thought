@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+Show Food4Thought's three administrator reports (#157): delivered revenue by restaurant,
+most-ordered items and order counts by status. The page is read-only; the API decides access.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Food4Thought – Reports</title>
+    <link rel="icon" type="image/svg+xml" href="assets/food4thought.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="./"><img class="brand-mark" src="assets/food4thought.svg" alt="" width="44" height="44" />Food4Thought</a>
+      <nav aria-label="Main navigation">
+        <a href="./" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#restaurant"></use></svg> Browse restaurants</a>
+      </nav>
+    </header>
+    <main id="main-content" tabindex="-1" class="management-layout reports-layout">
+      <div class="cart-toolbar">
+        <h1 class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#fact_check"></use></svg> Reports</h1>
+        <button id="refresh-reports" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#refresh"></use></svg> Refresh reports</button>
+      </div>
+      <p id="reports-status" class="status" role="status"></p>
+      <p class="report-note">Figures come from saved orders. Names are the ones recorded when each order was placed.</p>
+
+      <section class="panel" aria-labelledby="revenue-heading">
+        <h2 id="revenue-heading">Revenue by restaurant (delivered orders only)</h2>
+        <p id="revenue-status" class="status" role="status"></p>
+        <table id="revenue-table" class="report-table">
+          <thead><tr><th scope="col">Restaurant</th><th scope="col">Restaurant ID</th><th scope="col">Revenue</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="panel" aria-labelledby="items-heading">
+        <h2 id="items-heading">Most-ordered items (all orders, including cancelled)</h2>
+        <p id="items-status" class="status" role="status"></p>
+        <table id="items-table" class="report-table">
+          <thead><tr><th scope="col">Item</th><th scope="col">Restaurant</th><th scope="col">Quantity</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="panel" aria-labelledby="counts-heading">
+        <h2 id="counts-heading">Orders by status</h2>
+        <p id="counts-status" class="status" role="status"></p>
+        <table id="counts-table" class="report-table">
+          <thead><tr><th scope="col">Status</th><th scope="col">Orders</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+    <script type="module" src="reports.js"></script>
+  </body>
+</html>

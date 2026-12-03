@@ -468,20 +468,25 @@ async function initialize() {
       const result = await requestJson("/auth/session", {
         headers: { Authorization: `Bearer ${savedStaffToken}` },
       });
-      if (staffToken() !== savedStaffToken) return;
-      if (result.ok && ["administrator", "restaurant_user"].includes(result.body?.role)) {
-        openStaffWorkspace({ ...result.body, access_token: savedStaffToken });
-        return;
-      }
-      if (result.status === 401 || (result.ok && result.body?.role === "customer")) {
-        forgetStaffToken();
-        entryMessage = "Your session is invalid or expired. Sign in again.";
-      } else {
-        entryMessage = "Could not check your session. Reload to retry, or sign in again.";
+      if (staffToken() === savedStaffToken) {
+        if (result.ok && ["administrator", "restaurant_user"].includes(result.body?.role)) {
+          openStaffWorkspace({ ...result.body, access_token: savedStaffToken });
+          return;
+        }
+        if (result.status === 401 || (result.ok && result.body?.role === "customer")) {
+          forgetStaffToken();
+          entryMessage = "Your session is invalid or expired. Sign in again.";
+        } else {
+          entryMessage = "Could not check your session. Reload to retry, or sign in again.";
+        }
       }
     } catch {
-      entryMessage = "Could not check your session. Reload to retry, or sign in again.";
+      if (staffToken() === savedStaffToken) {
+        entryMessage = "Could not check your session. Reload to retry, or sign in again.";
+      }
     }
+    // A changed session makes the response stale; continue to the normal forms/profile.
+    token = customerToken();
   }
 
   // A failed module import leaves sensitive forms disabled and unable to submit.

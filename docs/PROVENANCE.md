@@ -1358,9 +1358,33 @@ its pending-auth and local-only status.
 - Validation: The new API tests (14 of 17) and the browser test failed before the change and pass after it. Discovery browser tests, including the 390 px layout check, pass. A desktop screenshot was checked after widening the search row so the cuisine placeholder is not clipped. `python -m pytest -q --ignore=tests/browser` passed 928 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 94.
 - PR or commit: [PR #173](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/173), branch `feature/158-restaurant-name-search`.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+### Entry 101: Administrator reports from saved orders (#156)
 
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #156.
+- Artifact: `app/services/reports.py`, `app/schemas/report.py`, `app/api/routes/reports.py`, `OrderRepository.list_orders`, the M3 status set in `app/schemas/order.py`, `tests/test_reports.py`, OpenAPI audit updates in `tests/test_m2_openapi_contract.py`, and the README endpoint table.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Implement the three read-only administrator reports defined in the M3 workflow contract.
+- Influence: Claude implemented the contract's report rules: delivered-only revenue summed in cents per restaurant; item quantities across all statuses grouped by restaurant and item ID; status counts in lifecycle order with zeros; legacy `placed` read as `pending`; ties broken by stable IDs; labels taken from the last contributing snapshot; no catalog joins and no writes. To let saved orders hold the contract's statuses, it widened `Order.status` to the M3 set (plus legacy `placed`) and added `normalized_status`, without changing how checkout saves orders or how statuses change, which remain #150/#151.
+- Validation: `tests/test_reports.py` (24 cases) failed at collection before the change and passes after it. It covers mixed statuses across two restaurants, ties, renamed snapshots, live catalog edits, a newly delivered order, empty data, no writes, 401/403 for anonymous, expired, customer and restaurant-user callers, and 500 for corrupt, missing or unknown-status data. The OpenAPI audit now lists the report routes and the widened status enum. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
+- PR or commit: [PR #174](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/174), branch `feature/156-reports`.
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #174, 2026-12-02, Claude): added a store with a nonzero count for every lifecycle state (including Confirmed and Ready, and `pending` beside legacy `placed`) and a counting repository proving each report reads the order store exactly once. Test-only change; `tests/test_reports.py` passes 27. Student review of this follow-up: pending.
 
-### Entry 101: Sign-in-first entry (#170, PR #177)
+### Entry 103: Administrator reports page (#157)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #157.
+- Artifact: `frontend/reports.html`, `frontend/reports.js`, the administrator **Reports** header link in `frontend/session-navigation.js`, report table styles, `tests/browser/test_admin_reports_browser.py` and the README.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Show the three #156 reports to administrators in the deployed app.
+- Influence: Claude built a read-only page that loads each report separately, so one failure does not hide the others. It states the delivered-only and all-statuses scopes in the headings, shows the historical labels returned by the API, keeps quantities exact, and lets 401/403 from the API decide access, shown once for the page. It handles loading, empty, signed-out, 500 and network-failure states, and adds a Reports link for administrators next to their existing Create restaurant workspace.
+- Validation: The six browser tests failed before the page existed and pass after it. They cover all three tables with historical labels and no writes, a newly delivered order after refresh, empty data with the navigation link and the existing workspace, a restaurant manager refused by the backend, a signed-out visitor with no requests, and per-report 500 plus page-wide 401. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
+- PR or commit: [PR #176](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/176), branch `feature/157-admin-reports-page` (built on `feature/156-reports`).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #176, 2026-12-02, Claude): each report now renders as soon as its own response arrives, and a successful response that is not an array of well-formed rows shows a report-specific error without stopping the others. Item and restaurant names in the item ranking show their stable IDs underneath. Three new browser tests (8 cases: six unreadable bodies, a held slow report, and matching names) failed before the change and pass after; the file passes 14. Student review of this follow-up: pending.
+
+### Entry 108: Sign-in-first entry (#170, PR #177)
 
 - Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
 - Artifact: Default frontend routing, shared sign-in initialization and navigation links, session-check API and service/model, HTTP/OpenAPI and browser regression tests, setup and authentication documentation.
@@ -1371,3 +1395,15 @@ its pending-auth and local-only status.
 - Validation: Inspected the merged #168 implementation and wrote regression tests before implementation. Hosted CI results are tracked on the PR; local runtime and packaged Compose checks were not run in this environment. Docker packaging is pending #161/#162.
 - PR: [#177](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/177).
 - Student review status: Pending responsible-student walkthrough and peer review.
+
+### Entry 109: Sign-in-first review follow-up (#170, PR #177)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: Account initialization, session service comment, browser regression tests, and provenance.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address stale session responses, service clarity, and duplicate provenance numbering.
+- Influence: Ignore stale staff session responses and continue to the normal forms/profile path; cover token removal and replacement during success, rejection and network failure; reconcile with main's reports changes.
+- Validation: Reviewed the session helpers and merged report changes; hosted CI is required for runtime verification. Docker integration is tracked in PR #178.
+- PR: [#177](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/177).
+- Student review status: Pending student walkthrough and peer review.

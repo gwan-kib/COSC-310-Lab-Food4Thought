@@ -55,6 +55,7 @@ The server starts at `http://127.0.0.1:8000`; stop it with `Ctrl+C`.
 | Customer: add menu items, edit/clear cart, checkout, view order confirmation | [My cart](http://127.0.0.1:8000/app/cart.html) |
 | Management: Staff sign-in | [Staff sign-in](http://127.0.0.1:8000/app/staff-sign-in.html) |
 | Management: Create restaurant | [Create restaurant](http://127.0.0.1:8000/app/create-restaurant.html) |
+| Administrator: revenue, most-ordered items and order counts (read-only; **Reports** in the staff header) | [Reports](http://127.0.0.1:8000/app/reports.html) |
 | Management: Edit restaurant | Sign in as staff, select a restaurant in the [Browse restaurants](http://127.0.0.1:8000/app/index.html), and follow **Edit restaurant** |
 | Interactive API documentation | [Swagger UI](http://127.0.0.1:8000/docs) |
 | Generated API schema | [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) |
@@ -94,6 +95,9 @@ The default entry at `/` or `/app/` opens the shared sign-in form. An existing c
 | `GET /customers/me/orders` | Own saved orders in insertion order; `[]` if none; inactive customers retain read access |
 | `GET /customers/me/orders/{order_id}` | Read an owned saved order, including original items, prices and address; inactive owners retain access |
 | `PATCH /customers/me/cart/items/{item_id}` | Set an existing available line to the supplied positive integer `quantity` and return the repriced cart |
+| `GET /admin/reports/restaurant-revenue` | Administrator only: saved totals of **delivered** orders per restaurant, highest first |
+| `GET /admin/reports/most-ordered-items` | Administrator only: purchased quantities per restaurant item across all statuses, highest first |
+| `GET /admin/reports/order-counts-by-status` | Administrator only: one row per lifecycle status (legacy `placed` counts as `pending`), zeros included |
 
 For browser-based account management, open [Customer account](http://127.0.0.1:8000/app/account.html) or follow **My account** from restaurant browsing. Register with a name, email, delivery address and password, then sign in. You can view/update your own name and address, check the saved profile to verify an uncertain update, and deactivate after explicitly confirming the permanent inactive state. A profile refresh preserves fields you are editing and updates untouched fields from the server; saving sends only edited fields. Signing out or session expiration clears displayed personal information and the deactivation confirmation. Passwords are never stored in the browser's account profile; the bearer token is kept in tab-scoped `sessionStorage`. **Sign out of this tab** removes that local copy but does not revoke the server session, which expires after 24 hours. On an expired token, sign in again. Inactive customers can read their profiles but cannot edit or order. For manual browser experiments, use disposable copies of **all** six JSON stores (see [First-Time Setup](docs/FIRST_TIME_SETUP.md#disposable-data-for-manual-experiments)).
 

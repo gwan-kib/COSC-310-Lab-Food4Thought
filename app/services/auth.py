@@ -64,6 +64,7 @@ class AuthService:
         )
 
     def session_view(self, principal: Principal) -> SessionView:
+        # resolve() already validates the account; only managers need assignment metadata.
         if principal.role == "restaurant_user":
             staff = self.staff.get_staff(principal.account_id)
             if staff is None or staff.role != principal.role:

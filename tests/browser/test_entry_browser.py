@@ -120,3 +120,39 @@ def test_manager_reentry_uses_current_assignment(page, live_server, auth_account
     page.goto(live_server + "/app/")
     expect(page).to_have_url(f"{live_server}/app/edit-restaurant.html?id=restaurant-002")
     assert page.page_errors == []
+
+
+@pytest.mark.parametrize("replacement", [None, "new-staff-token"])
+@pytest.mark.parametrize("status", [200, 401, None])
+def test_staff_session_changes_while_entry_check_is_pending(page, live_server, replacement, status):
+    page.goto(live_server + "/app/index.html")
+    page.evaluate("""() => {
+        sessionStorage.setItem("food4thought.staff.token", "old-staff-token");
+        sessionStorage.setItem("food4thought.staff.role", "administrator");
+    }""")
+
+    def change_session(route):
+        page.evaluate("""replacement => {
+            if (replacement === null) {
+                sessionStorage.removeItem("food4thought.staff.token");
+                sessionStorage.removeItem("food4thought.staff.role");
+            } else {
+                sessionStorage.setItem("food4thought.staff.token", replacement);
+            }
+            window.dispatchEvent(new Event("sessionchange"));
+        }""", replacement)
+        if status is None:
+            route.abort()
+        else:
+            route.fulfill(status=status, json={"role": "administrator"} if status == 200
+                          else {"detail": "Authentication required"})
+
+    page.route("**/auth/session", change_session)
+    page.goto(live_server + "/app/")
+    expect(page.locator("#signin-form")).to_be_visible()
+    expect(page.locator("#signin-email")).to_be_enabled()
+    expect(page.locator("#register-form fieldset")).to_be_enabled()
+    expect(page.locator("#session-status")).to_contain_text("Sign in or create an account")
+    assert page.evaluate("sessionStorage.getItem('food4thought.staff.token')") == replacement
+    expect(page).to_have_url(f"{live_server}/app/")
+    assert page.page_errors == []

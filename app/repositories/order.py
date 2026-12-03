@@ -41,6 +41,10 @@ class OrderRepository:
             raise OrderDataError("Order data is unavailable")
         return records
 
+    def list_orders(self) -> list[Order]:
+        """Every saved order from one read of the store, in saved insertion order."""
+        return self._read()
+
     def get_order(self, order_id: str) -> Order | None:
         return next((order for order in self._read() if order.id == order_id), None)
 
