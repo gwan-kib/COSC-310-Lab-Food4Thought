@@ -45,7 +45,7 @@ def account_sign_in(page, live_server, auth_accounts, key="customer_a"):
 
 
 def test_navigation_and_mock_contract_support_register_signin_and_profile(page, live_server):
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     page.get_by_role("link", name="My account").click()
     expect(page).to_have_url(f"{live_server}{ACCOUNT}")
     calls = []
@@ -121,7 +121,7 @@ def test_validation_duplicate_email_and_wrong_password(page, live_server, auth_a
 
 
 def test_expired_token_prompts_signin_and_does_not_expose_profile(page, live_server, auth_accounts):
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     page.evaluate("(value) => sessionStorage.setItem('food4thought.customer.token', value)",
                   auth_accounts.expired_token)
     page.goto(f"{live_server}{ACCOUNT}")

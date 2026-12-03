@@ -14,14 +14,26 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMITTED_DATA = ROOT / "data" / "restaurants.json"
 
 
-def test_frontend_page_is_served_at_app():
-    response = TestClient(app).get("/app/")
+def test_frontend_page_is_served_at_explicit_browse_url():
+    response = TestClient(app).get("/app/index.html")
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert 'id="restaurant-list"' in response.text
     assert 'id="restaurant-details"' in response.text
     assert 'src="app.js"' in response.text
+
+
+def test_app_entry_serves_sign_in():
+    client = TestClient(app)
+
+    for path in ("/", "/app/"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/html")
+        assert 'id="signin-form"' in response.text
+        assert 'id="register-form"' in response.text
+        assert 'href="index.html"' in response.text
 
 
 def test_frontend_assets_are_served():

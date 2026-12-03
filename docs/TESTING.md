@@ -217,3 +217,8 @@ git status --porcelain --untracked-files=all --ignored -- data/
 
 These are verification commands, not claims that a particular execution passed.
 PR #136's earlier stacked revision `ec2e271` passed [hosted CI run 44877877769](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/44877877769). The branch was synchronized again with `main` after #100 / PR #133, #103 / PR #134, #95 / PR #132, #102 / PR #135 and #104 / PR #137 merged; validate the resolved revision in CI before merging. The browser test now follows the actual Browse restaurants and My cart links instead of opening those pages directly.
+
+
+### Sign-in-first entry (#170)
+
+Run `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser/test_entry_browser.py tests/test_frontend.py tests/test_m2_openapi_contract.py` with Chromium installed. The entry suite covers clean launch through both local URLs, role-aware sign-in and session restoration, invalid/expired tokens, changed manager assignments, visitor browsing, legacy restaurant links and demo presets. The two-service Compose packaging and clean packaged-browser verification are tracked in #161 and #162. Its frontend must serve the shared account page at the advertised entry (preserving the /app/ path for entry routing), preserve /app/index.html for browsing and forward /auth/session along with existing API requests.
