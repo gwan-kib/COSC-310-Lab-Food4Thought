@@ -54,6 +54,7 @@ The server starts at `http://127.0.0.1:8000`; stop it with `Ctrl+C`.
 | Customer: add menu items, edit/clear cart, checkout, view order confirmation | [My cart](http://127.0.0.1:8000/app/cart.html) |
 | Management: Staff sign-in | [Staff sign-in](http://127.0.0.1:8000/app/staff-sign-in.html) |
 | Management: Create restaurant | [Create restaurant](http://127.0.0.1:8000/app/create-restaurant.html) |
+| Administrator: revenue, most-ordered items and order counts (read-only; **Reports** in the staff header) | [Reports](http://127.0.0.1:8000/app/reports.html) |
 | Management: Edit restaurant | Sign in as staff, select a restaurant in the [customer frontend](http://127.0.0.1:8000/app/), and follow **Edit restaurant** |
 | Interactive API documentation | [Swagger UI](http://127.0.0.1:8000/docs) |
 | Generated API schema | [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) |
