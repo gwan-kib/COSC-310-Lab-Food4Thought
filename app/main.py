@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.errors import request_validation_error
@@ -33,7 +33,13 @@ app.include_router(reports.router)
 
 install_openapi(app)
 
-# The static customer page calls the same REST API as any other client.
+# Serve the shared sign-in page at the default entry, before the static mount.
+@app.get("/app/", include_in_schema=False)
+def app_entry() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "account.html")
+
+
+# Explicit page and asset URLs remain available alongside the REST API.
 app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 
 

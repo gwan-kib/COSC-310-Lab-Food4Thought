@@ -41,7 +41,7 @@ def submit(page):
 
 
 def test_customer_page_links_to_management_and_back(page, live_server):
-    page.goto(f"{live_server}/app/")
+    page.goto(f"{live_server}/app/index.html")
     link = page.get_by_role("link", name="Create restaurant", exact=True)
     expect(link).to_be_visible(timeout=1000)
     link.click()
