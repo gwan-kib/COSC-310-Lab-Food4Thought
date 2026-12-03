@@ -170,3 +170,80 @@ def test_signed_out_missing_and_failing_states(page, live_server, auth_accounts,
     page.get_by_role("button", name="Refresh orders").click()
     expect(page.locator("#orders-status")).to_contain_text("Sign in again")
     assert page.evaluate("sessionStorage.getItem('food4thought.customer.token')") is None
+
+
+def test_new_pending_and_legacy_placed_orders_both_read_as_pending(
+    page, live_server, auth_accounts, m2_store_paths
+):
+    orders = [_order("o-new", "pending"), _order("o-legacy", "placed")]
+    m2_store_paths["orders"].write_text(json.dumps(orders), encoding="utf-8")
+    sign_in_customer(page, live_server, auth_accounts)
+
+    page.goto(f"{live_server}/app/orders.html")
+    expect(_active(page)).to_have_count(2)
+    expect(_active(page).locator(".order-status")).to_have_text(["Pending", "Pending"])
+    for order_id in ("o-new", "o-legacy"):
+        page.goto(f"{live_server}/app/orders.html#/orders/{order_id}")
+        expect(page.locator("#detail-order-id")).to_have_text(order_id)
+        expect(page.locator("#detail-status")).to_have_text("Pending")
+    assert page.page_errors == []
+
+
+def test_another_customers_receipt_cannot_be_opened_by_url(page, live_server, auth_accounts, m2_store_paths):
+    ben = dict(_order("o-ben", "pending", customer_id="customer-002", name="Ben's Restaurant"),
+               delivery_address="99 Private Road")
+    m2_store_paths["orders"].write_text(json.dumps([_order("o-mine", "pending"), ben]), encoding="utf-8")
+    sign_in_customer(page, live_server, auth_accounts)
+
+    page.goto(f"{live_server}/app/orders.html#/orders/o-ben")
+
+    # The backend answers exactly as for an order that does not exist, and nothing leaks.
+    expect(page.locator("#detail-status-message")).to_contain_text("Order not found")
+    expect(page.locator("#detail-body")).to_be_hidden()
+    expect(page.locator("main")).not_to_contain_text("99 Private Road")
+    expect(page.locator("main")).not_to_contain_text("Ben's Restaurant")
+    expect(_active(page)).to_have_count(1)
+
+
+def test_a_network_failure_recovers_on_refresh(page, live_server, auth_accounts, m2_store_paths):
+    m2_store_paths["orders"].write_text(json.dumps([_order("o1", "ready")]), encoding="utf-8")
+    sign_in_customer(page, live_server, auth_accounts)
+    page.route("**/customers/me/orders**", lambda route: route.abort())
+
+    page.goto(f"{live_server}/app/orders.html#/orders/o1")
+    expect(page.locator("#orders-status")).to_contain_text("Could not reach the server")
+    expect(page.locator("#detail-status-message")).to_contain_text("Could not reach the server")
+
+    page.unroute("**/customers/me/orders**")
+    page.get_by_role("button", name="Refresh orders").click()
+    expect(_active(page)).to_have_count(1)
+    expect(page.locator("#orders-status")).to_have_text("")
+    expect(page.locator("#detail-status")).to_have_text("Ready")
+    assert page.page_errors == []
+
+
+@pytest.mark.parametrize(("status", "delivery_status", "driver_name", "label", "delivery", "driver"), [
+    ("ready", None, None, "Ready", None, None),
+    ("ready", "pending", None, "Ready", "Delivery: Waiting for a driver", None),
+    ("ready", "driver_assigned", "Sample Driver", "Ready", "Delivery: Driver assigned", "Driver: Sample Driver"),
+    ("picked_up", "en_route", "Sample Driver", "Out for delivery", "Delivery: On the way", "Driver: Sample Driver"),
+    ("delivered", "delivered", "Sample Driver", "Delivered", "Delivery: Delivered", "Driver: Sample Driver"),
+])
+def test_each_delivery_stage_shows_customer_facing_progress(
+    page, live_server, status, delivery_status, driver_name, label, delivery, driver
+):
+    # Mocked OrderView shapes from the M3 contract; the real API is covered with #152/#153.
+    order = dict(_order("o1", status), delivery_status=delivery_status, driver_name=driver_name)
+    page.route("**/customers/me/orders", lambda route: route.fulfill(json=[order]))
+    page.route("**/customers/me/orders/o1", lambda route: route.fulfill(json=order))
+    page.goto(f"{live_server}/app/")
+    page.evaluate("sessionStorage.setItem('food4thought.customer.token', 'mock-customer-token')")
+
+    page.goto(f"{live_server}/app/orders.html#/orders/o1")
+    expect(page.locator("#detail-status")).to_have_text(label)
+    for selector, text in (("#detail-delivery", delivery), ("#detail-driver", driver)):
+        if text is None:
+            expect(page.locator(selector)).to_be_hidden()
+        else:
+            expect(page.locator(selector)).to_have_text(text)
+    assert page.page_errors == []

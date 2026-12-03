@@ -12,6 +12,11 @@ const STATUS_LABELS = {
   ready: "Ready", picked_up: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled",
 };
 const PAST = new Set(["delivered", "cancelled"]);
+// Customer wording for the saved delivery stage; staff-only details are never shown.
+const DELIVERY_LABELS = {
+  pending: "Waiting for a driver", driver_assigned: "Driver assigned", en_route: "On the way",
+  delivered: "Delivered",
+};
 
 const el = id => document.getElementById(id);
 const ordersStatus = el("orders-status");
@@ -96,6 +101,10 @@ async function loadOrders() {
 function renderDetail(order) {
   el("detail-body").hidden = false;
   el("detail-status").textContent = statusLabel(order.status);
+  const delivery = el("detail-delivery");
+  const stage = DELIVERY_LABELS[order.delivery_status];
+  delivery.hidden = !stage;
+  delivery.textContent = stage ? `Delivery: ${stage}` : "";
   // Only the saved driver display name is customer-facing (M3 contract).
   const driver = el("detail-driver");
   driver.hidden = !order.driver_name;
