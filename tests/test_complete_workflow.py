@@ -115,7 +115,7 @@ def test_registration_to_menu_cart_checkout_and_reloaded_order(
             order["source_cart_revision"]) == (
                 account["id"], "restaurant-001", cart_id, cart["revision"])
     assert (order["delivery_address"], order["status"], order["subtotal"], order["total"]) == (
-        "42 Integration Road", "placed", "53.00", "53.00")
+        "42 Integration Road", "pending", "53.00", "53.00")
     assert [(line["item_id"], line["quantity"], line["unit_price"], line["line_total"])
             for line in order["items"]] == [
                 ("item-001", 3, "13.00", "39.00"),

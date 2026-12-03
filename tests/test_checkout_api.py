@@ -4,6 +4,7 @@ Use temporary stores to verify the purchase, replay and partial-write outcomes a
 
 import json
 import os
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -53,7 +54,7 @@ def test_checkout_prices_current_menu_and_replays_saved_snapshot_after_restart(
         "id": order["id"], "customer_id": "customer-001", "restaurant_id": "restaurant-001",
         "restaurant_name": "Cedar Bowl", "source_cart_id": attempt["cart_id"],
         "source_cart_revision": attempt["cart_revision"], "delivery_address": "Purchase address",
-        "status": "placed", "items": [{"item_id": "item-001", "name": "Vegetable bowl",
+        "status": "pending", "items": [{"item_id": "item-001", "name": "Vegetable bowl",
         "quantity": 2, "unit_price": "13.37", "line_total": "26.74"}],
         "subtotal": "26.74", "total": "26.74",
     }, "cart_reset_pending": False}
@@ -76,6 +77,54 @@ def test_checkout_prices_current_menu_and_replays_saved_snapshot_after_restart(
     assert client.get(CART).json() == new_cart.json()
     assert client.get("/customers/me/orders").json() == [order]
     assert client.get(f"/customers/me/orders/{order['id']}").json() == order
+
+    next_attempt = {"cart_id": new_cart.json()["id"], "cart_revision": new_cart.json()["revision"]}
+    second = client.post(CHECKOUT, json=next_attempt)
+    assert second.status_code == 201
+    updated = second.json()["order"]
+    assert updated["id"] != order["id"]
+    assert updated["delivery_address"] == "Later address"
+    assert updated["items"] == [{"item_id": "item-001", "name": "Vegetable bowl", "quantity": 2,
+                                 "unit_price": "20.00", "line_total": "40.00"}]
+    assert updated["subtotal"] == updated["total"] == "40.00"
+
+    assert client.patch(MENU_ITEM, headers=manager, json={"available": False}).status_code == 200
+    assert client.get("/customers/me/orders").json() == [order, updated]
+    for receipt in (order, updated):
+        assert client.get(f"/customers/me/orders/{receipt['id']}").json() == receipt
+    assert json.loads(auth_accounts.paths["orders"].read_bytes()) == [order, updated]
+
+
+@pytest.mark.parametrize("operation", ["history", "detail", "replay"])
+def test_legacy_and_terminal_receipts_keep_purchase_fields_and_stored_bytes(
+        client, m2_store_paths, operation):
+    example = Path(__file__).resolve().parents[1] / "docs/examples/m2.json"
+    legacy = json.loads(example.read_text(encoding="utf-8"))["checkout_response"]["order"]
+    assert legacy["status"] == "placed"
+    # Terminal examples exercise retrieval. Their actual transitions belong to #151 and #153.
+    records = [legacy] + [
+        legacy | {"id": f"order-{status}", "source_cart_id": f"cart-{status}", "status": status}
+        for status in ("delivered", "cancelled")
+    ]
+    path = m2_store_paths["orders"]
+    path.write_text(json.dumps(records), encoding="utf-8")
+    before = path.read_bytes()
+    receipts = [legacy | {"status": "pending"}, *records[1:]]
+    if operation == "history":
+        response = client.get("/customers/me/orders")
+        assert (response.status_code, response.json()) == (200, receipts)
+    else:
+        for receipt in receipts:
+            if operation == "detail":
+                response = client.get(f"/customers/me/orders/{receipt['id']}")
+                assert (response.status_code, response.json()) == (200, receipt)
+            else:
+                attempt = {"cart_id": receipt["source_cart_id"],
+                           "cart_revision": receipt["source_cart_revision"]}
+                response = client.post(CHECKOUT, json=attempt)
+                assert (response.status_code, response.json()) == (
+                    200, {"order": receipt, "cart_reset_pending": False})
+    assert path.read_bytes() == before
 
 
 @pytest.mark.parametrize("failed_store", ["orders", "carts"])
