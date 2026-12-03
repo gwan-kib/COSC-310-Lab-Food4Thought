@@ -1371,6 +1371,21 @@ its pending-auth and local-only status.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Review follow-up (PR #174, 2026-12-02, Claude): added a store with a nonzero count for every lifecycle state (including Confirmed and Ready, and `pending` beside legacy `placed`) and a counting repository proving each report reads the order store exactly once. Test-only change; `tests/test_reports.py` passes 27. Student review of this follow-up: pending.
 
+### Entry 102: My Orders page with active and past orders (#154)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #154.
+- Artifact: `frontend/orders.html`, `frontend/orders.js`, the **My orders** navigation link (`index.html`, `account.html`, `cart.html`, `session-navigation.js`), the **View order** link on checkout (`cart.html`, `cart.js`), styles, `tests/browser/test_my_orders_browser.py` and the README.
+- Label: `AI-GENERATED`
+- AI tool: Claude (Anthropic), via claude.ai.
+- Purpose: Let customers follow their orders and reopen old receipts, using the existing customer order API.
+- Influence: Claude designed and built the page. It splits orders into Active (Pending through Out for delivery) and Past (Delivered, Cancelled) using the M3 contract's customer labels, with legacy `placed` shown as Pending. It shows receipts from the saved snapshot, shows the saved driver display name only when the API supplies `driver_name`, handles signed-out, empty, 401, 404, 500 and network-failure states, and links checkout confirmation to the saved order. Customer cancellation controls are not included because the cancellation API (#151) does not exist yet.
+- Validation: The six browser tests failed before the page existed and pass after it. They cover checkout → View order → My Orders, all eight statuses with another customer's order hidden, status refresh after staff progress, mocked delivery fields, empty and inactive-customer history, and signed-out, missing-order, 500 and 401 states. A desktop screenshot and a 390 px width check were reviewed. `python -m pytest -q --ignore=tests/browser` passed 935 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 99.
+- PR or commit: [PR #175](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/175), branch `feature/154-my-orders` (built on `feature/156-reports` for the M3 statuses).
+- Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #175, 2026-12-02, Claude): the receipt now shows the customer-facing delivery stage from `delivery_status` (Waiting for a driver, Driver assigned, On the way, Delivered) beside the saved driver name. New browser tests cover genuine `pending` beside legacy `placed`, another customer's receipt opened by URL, a network failure recovered by Refresh orders, and each delivery stage (mocked until #152/#153). The four delivery-stage cases failed before the change; the file passes 14. Cancellation controls wait for the #151 API and are tracked on #154. Student review of this follow-up: pending.
+
+- Merge reconciliation (PR #175; ChatGPT, `AI-GENERATED`; requested by Gwantana Kiboigo): combined My Orders and administrator Reports navigation, CSS, README rows and provenance entries when integrating main. Validation: compared both versions against their common ancestor; combined CI and student review pending.
+
 ### Entry 103: Administrator reports page (#157)
 
 - Student(s): Sreeram Nara (`SreeramNara`), assignee of #157.
