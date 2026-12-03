@@ -4,22 +4,23 @@ Food4Thought runs as two services: Nginx serves the existing static frontend at 
 
 ## Run prebuilt images (evaluator)
 
-Install Docker with Compose v2. Put `compose.yaml` in a new directory, with no repository checkout required. The release packaging task must supply the two matching image tags or image archives. For archives, use `docker load -i <archive.tar>` for each image first. The default tags below are for local builds, not published release images.
+Install Docker with Compose v2. Put `compose.yaml` in a new directory, with no repository checkout required. The release packaging task must supply the two matching image tags or image archives. For archives, use `docker load -i <archive.tar>` for each image first. For #166, the submitted image archives must load with tags matching the shipped Compose defaults exactly (currently `food4thought-backend:m3-dev` and `food4thought-frontend:m3-dev`); evaluators must not need to edit configuration.
 
-Set `FOOD4THOUGHT_BACKEND_IMAGE` and `FOOD4THOUGHT_FRONTEND_IMAGE` to the supplied tags (for example in a `.env` beside Compose). The optional `FOOD4THOUGHT_PORT` defaults to 8080. No passwords need to be supplied.
+Developers may optionally override `FOOD4THOUGHT_BACKEND_IMAGE` and `FOOD4THOUGHT_FRONTEND_IMAGE` (for example in a `.env` beside Compose). The optional `FOOD4THOUGHT_PORT` defaults to 8080. No passwords need to be supplied.
 
 ```sh
 docker compose config
 docker compose up -d --wait --no-build
 ```
 
-Open **http://127.0.0.1:8080/app/account.html** for the sign-in page. The existing root route still points to Browse restaurants until #170 changes the application entry point; use the explicit sign-in URL for this initial smoke test. Use the same host and port throughout a browser session.
+Open **http://127.0.0.1:8080/app/** for the sign-in page. Nginx serves the account page directly at this URL; #170 aligns the non-Docker entry and adds session-aware navigation. Use the same host and port throughout a browser session.
 
 Other entry points:
 
 | URL path | Purpose |
 | --- | --- |
-| `/app/` | Browse restaurants |
+| `/app/` | Default sign-in entry |
+| `/app/index.html` | Browse restaurants |
 | `/app/account.html` | Shared sign-in and customer account |
 | `/app/staff-sign-in.html` | Staff sign-in |
 | `/health` | API liveness |
@@ -59,6 +60,6 @@ python docs/milestone3/smoke_test.py --verify-persistence
 docker compose -p f4t-smoke -f docs/milestone3/compose.yaml down -v
 ```
 
-The smoke script uses new browser contexts, checks health/docs/schema and menu access, signs in through the actual proxy with each demo preset, saves a customer profile, edits the assigned restaurant as manager, and creates a restaurant as administrator. It then verifies the writes survive container recreation. Stop any other Compose instance on port 8080 first, or set the port and pass the same `--url` to the checker. These checks do not replace the five M3 scenario tests in #162/#163.
+The smoke script uses new browser contexts, checks health/docs/schema and menu access, checks the default `/app/` sign-in form and signs in through the actual proxy with each demo preset, saves a customer profile, edits the assigned restaurant as manager, and creates a restaurant as administrator. It then verifies the writes survive container recreation. Stop any other Compose instance on port 8080 first, or set the port and pass the same `--url` to the checker. These checks do not replace the five M3 scenario tests in #162/#163.
 
 Verification status: container execution and browser smoke results must be confirmed by CI or a Docker-capable reviewer before #161 is closed.

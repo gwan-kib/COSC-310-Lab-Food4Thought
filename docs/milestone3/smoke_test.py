@@ -12,9 +12,10 @@ CAFE_NAME = "Compose Smoke Cafe"
 
 
 def sign_in(page, url, preset):
-    page.goto(f"{url}/app/account.html")
+    page.goto(f"{url}/app/")
     form = page.locator("#signin-form")
     expect(form).to_be_visible()
+    expect(page).to_have_url(f"{url}/app/")
     page.get_by_role("button", name=preset, exact=True).click()
     expect(form.get_by_label("Email")).not_to_have_value("")
     expect(form.get_by_label("Password")).not_to_have_value("")

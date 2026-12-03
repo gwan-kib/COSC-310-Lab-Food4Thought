@@ -1359,7 +1359,7 @@ its pending-auth and local-only status.
 - PR or commit: [PR #173](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/173), branch `feature/158-restaurant-name-search`.
 - Student review status: Sreeram Nara reported on 2026-12-01 that he has read this code and can explain it. This is his own statement, not an agent check.
 
-### Entry 101: Two-container Docker deployment (#161)
+### Entry 105: Two-container Docker deployment (#161)
 
 - Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
 - Artifact: `docs/milestone3/` Dockerfiles, build-context exclusions, Compose/proxy configuration, demo launcher, smoke checker, deployment guide, and setup documentation.
@@ -1369,4 +1369,16 @@ its pending-auth and local-only status.
 - Influence: Generated the Docker packaging and browser smoke checker; reused the existing demo provisioning and authentication rather than introducing new business logic.
 - Validation: Inspected the existing routes, demo provisioning, JSON store configuration, browser tests, and frontend form selectors. Docker execution and browser validation are pending; the local agent environment does not have Docker.
 - PR or commit: `bc8b4a3b8a259d287e2d67572b4950463ca5c87b`, branch `feature/161-docker-compose`.
+- Student review status: Pending student walkthrough and peer review.
+
+### Entry 106: Docker deployment review follow-up (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: `docs/milestone3/nginx.conf`, `smoke_test.py`, `DOCKER_SETUP.md`, and this provenance record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the Docker deployment review feedback.
+- Influence: Serve sign-in at the packaged entry URL, exercise it in the smoke checker, restore a bounded request size, document the release tag requirement, and renumber the earlier entry to avoid known duplicates.
+- Validation: Inspected the review and branch files; runtime verification remains pending in Docker CI. Final provenance numbering must be reconciled when concurrent PRs merge.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
 - Student review status: Pending student walkthrough and peer review.
