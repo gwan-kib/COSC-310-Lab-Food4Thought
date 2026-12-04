@@ -1,4 +1,4 @@
-# Data model: implemented M1 and M2 storage
+# Data model and persistence
 
 ## Authority and implementation status
 
@@ -11,7 +11,7 @@ The [M1 contract](M1_API_CONTRACT.md#persistence-and-layer-boundaries) describes
 | Restaurant/menu | Implemented `data/restaurants.json`, `RESTAURANTS_DATA_PATH` | Existing repository; Thomas owns #94 availability extension; JSON array of complete restaurant records |
 | Customer | Implemented `data/customers.json`, `CUSTOMERS_DATA_PATH` (`app/repositories/customer.py`, #79–#82) | Sreeram; JSON array of public profile fields plus private password hash and server-owned customer role |
 | Cart | Implemented `data/carts.json`, `CARTS_DATA_PATH` (`app/repositories/cart.py`, #85/#86) | Sreeram; JSON array of `CartRecord` objects |
-| Order | Implemented `data/orders.json`, `ORDERS_DATA_PATH` | Thomas; append-only JSON array of order snapshots |
+| Order | Implemented `data/orders.json`, `ORDERS_DATA_PATH` | Thomas owns the JSON order array. Each checked-out cart revision has one purchase snapshot. |
 | Staff account | Implemented `data/staff.json`, `STAFF_DATA_PATH` (`app/repositories/staff.py`, #107) | Sreeram (#78); provisioned restaurant users and administrators: `id`, `name`, `email`, `role`, `restaurant_ids`, Argon2id `password_hash` |
 | Session | Implemented `data/sessions.json`, `SESSIONS_DATA_PATH` (#80) | Sreeram (#78); `token_sha256`, `account_id`, `account_type`, `issued_at`, `expires_at`; never the token itself |
 
@@ -73,19 +73,19 @@ querying orders for the current cart/revision. It signals an order already saved
 whose cart reset needs recovery. Reads of inconsistent references fail; do not
 silently omit items. A valid unavailable item stays visible with its current price.
 
-`Order`: `id`, `customer_id`, `restaurant_id`, `restaurant_name`, `source_cart_id`,
-`source_cart_revision`, `delivery_address`, `status: "placed"`,
-`items: [{item_id, name, quantity, unit_price, line_total}]`, `subtotal`, `total`.
-The order stores copied transaction values, not references to mutable display
-values. Later profile/menu/restaurant changes never alter saved order responses.
-The implemented #93 detail service reloads current customer identity and checks
-ownership, then returns this validated snapshot without live catalog/cart joins.
-It reuses `OrderRepository.get_order`; no schema migration or duplicate store is needed.
-No payment, driver, delivery, reporting, timestamp ordering or full lifecycle
-fields are introduced without a source-grounded later contract change.
+### Order receipts
 
-[m2.json](examples/m2.json) contains complete public/stored-cart/order examples;
-there is deliberately no usable password-hash or session-token seed.
+| Data | When it is read or saved |
+| --- | --- |
+| Order ID, customer ID, restaurant ID and name, source cart ID and revision | Saved at checkout. The restaurant ID together with the item ID identifies the purchased menu item. The cart ID and revision identify the receipt when checkout is retried. |
+| Item ID and name, quantity, unit price, line total, subtotal and total | Saved at the prices validated for this purchase. Renaming, repricing or taking an item off sale leaves the receipt readable. |
+| Delivery address | Copied from the customer at checkout. A subsequent purchase uses the address and prices current at that checkout. |
+| Account, session and ownership | Checked on each request. Inactive customers retain access to their own history and details. Checkout, including replay, requires an active customer. Receipt reads use the saved order for all purchase details. |
+| Order status | Fulfillment state. New orders start at `pending`. Customer history, detail and checkout replay report the saved state, including `delivered` and `cancelled`. They display an M2 `placed` receipt as `pending` without rewriting the stored order. |
+
+The [M2 example bundle](examples/m2.json) contains public response and stored cart examples with fictional credentials. Its receipt records two items totaling `39.00`, status `placed`, and no delivery or driver fields.
+The [receipt tests](../tests/test_checkout_api.py) exercise both purchases around a price and address change and reread mixed M2 and terminal records.
+The [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) assigns cancellation and delivery writes to #151–#153. Those operations must preserve the purchase fields above when they update fulfillment.
 
 ## Consistency and compatibility
 

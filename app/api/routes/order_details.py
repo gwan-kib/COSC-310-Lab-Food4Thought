@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.api.auth import CurrentCustomer, authentication_required
 from app.repositories.customer import CustomerDataError, CustomerRepository
 from app.repositories.order import OrderDataError, OrderRepository
-from app.schemas.order import Order
+from app.schemas.order import Order, OrderView
 from app.schemas.restaurant import ErrorResponse
 from app.services.auth import AuthenticationRequiredError
 from app.services.order_details import OrderAccessDeniedError, OrderDetailsService, OrderNotFoundError
@@ -25,7 +25,7 @@ def get_order_details_service() -> OrderDetailsService:
 Service = Annotated[OrderDetailsService, Depends(get_order_details_service)]
 
 
-@router.get("/{order_id}", response_model=Order, summary="Get my saved order", responses={
+@router.get("/{order_id}", response_model=OrderView, summary="Get my saved order", responses={
     401: {"model": ErrorResponse, "description": "Missing, invalid or expired identity",
           "headers": {"WWW-Authenticate": {"schema": {"type": "string"}, "description": "Bearer"}}},
     403: {"model": ErrorResponse, "description": "Caller is not a customer"},

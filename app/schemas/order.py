@@ -14,9 +14,8 @@ Revision = Annotated[int, Field(ge=0)]
 # M3 lifecycle states in display order (docs/milestone3/M3_WORKFLOW_CONTRACT.md).
 # Saved M2 orders say `placed`, which readers treat as `pending`.
 LIFECYCLE_STATUSES = ("pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled")
-OrderStatus = Literal[
-    "placed", "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled",
-]
+LifecycleStatus = Literal["pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"]
+OrderStatus = Literal["placed"] | LifecycleStatus
 
 
 def normalized_status(status: str) -> str:
@@ -49,7 +48,9 @@ class PurchasedItem(OrderModel):
         return self
 
 
-class Order(OrderModel):
+class PurchaseSnapshot(OrderModel):
+    """Values captured once when this cart revision becomes an order."""
+
     id: Identifier
     customer_id: Identifier
     restaurant_id: Identifier
@@ -57,7 +58,6 @@ class Order(OrderModel):
     source_cart_id: Identifier
     source_cart_revision: Revision
     delivery_address: Identifier
-    status: OrderStatus
     items: Annotated[
         tuple[PurchasedItem, ...],
         BeforeValidator(lambda items: tuple(items) if isinstance(items, list) else items),
@@ -77,6 +77,21 @@ class Order(OrderModel):
         return self
 
 
-class CheckoutResponse(OrderModel):
+class Order(PurchaseSnapshot):
+    status: OrderStatus
+
+
+class OrderView(PurchaseSnapshot):
+    """Customer receipt. Translate the M2 status only at the public response boundary."""
+
+    status: Annotated[LifecycleStatus, BeforeValidator(normalized_status)]
+
+
+class CheckoutReceipt(OrderModel):
     order: Order
+    cart_reset_pending: bool
+
+
+class CheckoutResponse(OrderModel):
+    order: OrderView
     cart_reset_pending: bool

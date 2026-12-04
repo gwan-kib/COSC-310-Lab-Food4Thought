@@ -83,7 +83,7 @@ SUCCESS_MODELS = {
     ("delete", "/customers/me/cart/items/{item_id}"): {200: "CartView"},
     ("delete", "/customers/me/cart/items"): {200: "CartView"},
     ("post", "/customers/me/checkout"): {200: "CheckoutResponse", 201: "CheckoutResponse"},
-    ("get", "/customers/me/orders/{order_id}"): {200: "Order"},
+    ("get", "/customers/me/orders/{order_id}"): {200: "OrderView"},
 }
 
 PUBLIC = {
@@ -181,7 +181,7 @@ def test_response_shapes_include_m1_and_m2_models(schema):
 
     for key, model in [
         (("get", "/restaurants"), "Restaurant"),
-        (("get", "/customers/me/orders"), "Order"),
+        (("get", "/customers/me/orders"), "OrderView"),
     ]:
         body = _response_schema(_operation(schema, key), 200)
         assert body["type"] == "array"
@@ -220,16 +220,16 @@ def test_validation_responses_are_not_removed_from_real_input_boundaries(schema)
 
 def test_public_schema_excludes_storage_records_and_protects_examples(schema):
     models = schema["components"]["schemas"]
-    assert {"Customer", "CartView", "Order", "CheckoutResponse"} <= set(models)
+    assert {"Customer", "CartView", "OrderView", "CheckoutResponse"} <= set(models)
     assert not {"StoredCustomer", "SessionRecord", "CartRecord", "RestaurantRecord"} & set(models)
     assert not {"password", "password_hash", "role"} & set(models["Customer"]["properties"])
     assert not {"customer_id", "unit_price", "total"} & set(
         models["AddCartItemRequest"]["properties"]
     )
     assert models["CartView"]["properties"]["total"]["pattern"].endswith(r"\.[0-9]{2}$")
-    # M3 widened the readable statuses; new M2 checkouts still save `placed`.
-    assert set(models["Order"]["properties"]["status"]["enum"]) == {
-        "placed", "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"}
+    # The public receipt uses M3 lifecycle names, including for purchases saved in M2.
+    assert set(models["OrderView"]["properties"]["status"]["enum"]) == {
+        "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"}
     assert models["MenuItem"]["properties"]["available"]["type"] == "boolean"
 
     examples = json.loads(
