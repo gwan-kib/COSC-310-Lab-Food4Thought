@@ -45,18 +45,29 @@ jobs:
           cd "$RUNNER_TEMP/f4t-compose"
           frontend_id=$(docker compose -p f4t-smoke ps -q frontend)
           frontend_started=$(docker inspect -f '{{.State.StartedAt}}' "$frontend_id")
-          backend_id=$(docker compose -p f4t-smoke ps -q backend)
-          old_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "f4t-smoke_default").IPAddress}}' "$backend_id")
-          docker compose -p f4t-smoke rm -sf backend
-          trap 'docker rm -f f4t-smoke-ip-holder >/dev/null 2>&1 || true' EXIT
-          docker run -d --name f4t-smoke-ip-holder --network f4t-smoke_default --entrypoint sleep food4thought-frontend:m3-dev 180
-          docker compose -p f4t-smoke up -d --wait --no-deps --no-build --pull never backend
-          new_backend_id=$(docker compose -p f4t-smoke ps -q backend)
-          new_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "f4t-smoke_default").IPAddress}}' "$new_backend_id")
-          test "$new_ip" != "$old_ip"
-          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:8080/health
-          test "$(docker compose -p f4t-smoke ps -q frontend)" = "$frontend_id"
-          test "$(docker inspect -f '{{.State.StartedAt}}' "$frontend_id")" = "$frontend_started"
+          trap 'for round in 1 2 3; do docker rm -f "f4t-smoke-ip-holder-$round" >/dev/null 2>&1 || true; done' EXIT
+          for round in 1 2 3; do
+            backend_id=$(docker compose -p f4t-smoke ps -q backend)
+            old_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "f4t-smoke_default").IPAddress}}' "$backend_id")
+            docker compose -p f4t-smoke rm -sf backend
+            # Keep earlier holders alive so each replacement gets a different address.
+            docker run -d --name "f4t-smoke-ip-holder-$round" --network f4t-smoke_default --entrypoint sleep food4thought-frontend:m3-dev 600
+            docker compose -p f4t-smoke up -d --wait --no-deps --no-build --pull never backend
+            new_backend_id=$(docker compose -p f4t-smoke ps -q backend)
+            new_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "f4t-smoke_default").IPAddress}}' "$new_backend_id")
+            echo "Replacement $round: $old_ip -> $new_ip"
+            test "$new_ip" != "$old_ip"
+            docker compose -p f4t-smoke exec -T frontend nslookup backend 127.0.0.11 || true
+            if ! curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:8080/health; then
+              docker compose -p f4t-smoke logs frontend
+              exit 1
+            fi
+            # Confirm recovery is sustained before replacing the backend again.
+            sleep 6
+            curl --fail --silent --show-error --max-time 3 http://127.0.0.1:8080/health
+            test "$(docker compose -p f4t-smoke ps -q frontend)" = "$frontend_id"
+            test "$(docker inspect -f '{{.State.StartedAt}}' "$frontend_id")" = "$frontend_started"
+          done
       - name: Recreate containers without resetting data
         run: |
           cd "$RUNNER_TEMP/f4t-compose"

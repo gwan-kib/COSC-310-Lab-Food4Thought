@@ -1462,3 +1462,15 @@ its pending-auth and local-only status.
 - Student review status: Pending student walkthrough and peer review.
 
 - Review follow-up (PR #177, 2026-12-03, ChatGPT, AI-GENERATED): Addressed the two navigation regressions reported by Thomas Chen. Artifacts: `frontend/account.js`, `frontend/staff-session.js`, and `tests/browser/test_entry_browser.py`. Added an entry-page hashchange handler and reused legacy forwarding after a pending staff-session check; automatic restoration replaces the redirecting history entry, while explicit sign-ins retain ordinary navigation. Added a same-tab bookmark regression and Back-navigation regressions for managers and administrators. Validation: inspected the existing entry/navigation code and reviewer reproductions; new runtime verification is tracked by hosted CI. Student walkthrough and peer review remain pending.
+
+### Entry 110: Docker DNS recovery review follow-up (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: `docs/milestone3/nginx.conf`, `.github/workflows/docker-smoke.yml`, `docs/milestone3/DOCKER_SETUP.md` and this record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address intermittent Nginx 502 responses after backend replacement reported in the latest review.
+- Influence: Replaced the shared dynamically resolved upstream with request-time Docker DNS resolution, retained the original API URI and headers, and extended CI to exercise three backend IP changes with sustained recovery and unchanged frontend identity.
+- Validation: Inspected the failed hosted CI log, which showed connections to the retired IP, and reviewed the existing proxy and workflow. Fresh container execution and student walkthrough remain pending.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
+- Student review status: Pending student walkthrough and peer review.
