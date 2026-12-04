@@ -11,7 +11,7 @@ from app.api.auth import CurrentCustomer, authentication_required
 from app.repositories.customer import CustomerDataError, CustomerRepository
 from app.repositories.order import OrderDataError, OrderRepository
 from app.schemas.customer import Principal
-from app.schemas.order import Order
+from app.schemas.order import Order, OrderView
 from app.schemas.restaurant import ErrorResponse
 from app.services.auth import AuthenticationRequiredError
 from app.services.order_history import (
@@ -29,7 +29,7 @@ def get_order_history_service() -> OrderHistoryService[Principal]:
 Service = Annotated[OrderHistoryService[Principal], Depends(get_order_history_service)]
 
 
-@router.get("", response_model=list[Order], summary="Read my order history", responses={
+@router.get("", response_model=list[OrderView], summary="Read my order history", responses={
     401: {"model": ErrorResponse, "description": "Missing, invalid or expired token, or customer no longer exists"},
     403: {"model": ErrorResponse, "description": "Caller is not a customer"},
     500: {"model": ErrorResponse, "description": "Authentication, customer or order data is unavailable"},

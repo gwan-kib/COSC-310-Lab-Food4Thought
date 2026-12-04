@@ -1425,6 +1425,27 @@ its pending-auth and local-only status.
 
 - Review follow-up (PR #177, 2026-12-03, ChatGPT, AI-GENERATED): Addressed the two navigation regressions reported by Thomas Chen. Artifacts: `frontend/account.js`, `frontend/staff-session.js`, and `tests/browser/test_entry_browser.py`. Added an entry-page hashchange handler and reused legacy forwarding after a pending staff-session check; automatic restoration replaces the redirecting history entry, while explicit sign-ins retain ordinary navigation. Added a same-tab bookmark regression and Back-navigation regressions for managers and administrators. Validation: inspected the existing entry/navigation code and reviewer reproductions; new runtime verification is tracked by hosted CI. Student walkthrough and peer review remain pending.
 
+### Historical order receipts (#150)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner.
+- Artifacts: order and checkout schemas, checkout service, three customer receipt routes, cart and My Orders status labels, receipt and OpenAPI tests, browser checkout test, and order data model and M2 contract notes.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Purpose and influence: Thomas approved the scope and requested a PR. Codex authored the implementation, tests and documentation. New checkout saves Pending. Customer responses translate the legacy status while preserving the purchase fields and the stored legacy record.
+- Validation: Four HTTP cases first failed on the old status. A Chromium test then exposed the cart's hidden status badge. Targeted tests verified both fixes. The full local suite with Chromium required passed 1,080 tests with two Playwright cleanup warnings on the final run. Stored terminal examples cover retrieval. The real cancellation, delivery-completion and permanent-deactivation checks belong to #151, #153 and #159.
+- Code and review: [Implementation commit](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/0dfa6f8796f4c185b92f8cf95646b01e7309e215) for [#150](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/150). A separate Codex review checked the changes and identified the fixture and response-model overlap with [PR #179](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/179).
+- Review follow-up: [Sreeram's approval on PR #183](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/183#pullrequestreview-6181112799) records the peer review. Codex resolved the provenance conflict by retaining both #177 entries and the #150 entry. The responsible student's walkthrough remains pending.
+
+### Restaurant order management and customer cancellation (#151)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner.
+- Artifacts: order management routes and service, restaurant assignment check, receipt projection, order repository, generated OpenAPI, data model notes and `tests/test_order_management.py`.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Purpose and influence: Thomas confirmed the shared `replace_order(order)` signature and authorized the PR. Codex wrote the implementation, tests and documentation against the approved #148 matrix and #150 snapshot model.
+- Validation: The first 25 cases failed against the missing routes and repository method. Independent Codex review identified the shared receipt projection needed for #179 and a timing-dependent inactive-customer error. Both follow-up tests failed before their changes. All 27 focused tests passed, including a real checkout and cancellation with comparison of every purchase field after a fresh repository read. The full Chromium-required suite passed all 1,135 tests.
+- Code and review: [Issue #151](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/151), branch `feature/151-restaurant-orders`. Responsible-student walkthrough and peer review pending.
+
 ### Entry 110: Stop hung CI test runs early with a stack dump
 
 - Student(s): Sreeram Nara (`SreeramNara`).

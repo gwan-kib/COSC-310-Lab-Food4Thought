@@ -1,5 +1,7 @@
 # M2 API and persistence contract (design baseline)
 
+M3 checkout creates `pending` orders. Customer history, detail and checkout replay also return `pending` for a saved M2 `placed` receipt. The [order data model](DATA_MODEL.md#order-receipts) describes current behavior. The M2 examples below retain the original format.
+
 ## Status, sources, and limits
 
 Prepared for [#77](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/77)

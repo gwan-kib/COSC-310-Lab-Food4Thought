@@ -9,10 +9,9 @@ import pytest
 
 from contracts.auth import Principal
 from contracts.m2 import CartRecord, CatalogItem, Customer, FakeCartAccess, FakeCatalog
-from contracts.m2 import CheckoutResponse as ContractCheckoutResponse
 from app.core.workflow import workflow_lock
 from app.repositories.order import OrderDataError, OrderRepository
-from app.schemas.order import CheckoutRequest
+from app.schemas.order import CheckoutRequest, CheckoutResponse
 from app.schemas.restaurant import Restaurant
 from app.services.checkout import (
     CartNotFound, CheckoutConflict, CheckoutDataError, CheckoutService,
@@ -64,7 +63,7 @@ def test_reprice_snapshot_save_and_clear_only_purchased_revision(example):
     assert order.model_dump(mode="json", exclude={"id"}) == {
         "customer_id": "buyer", "restaurant_id": "cafe", "restaurant_name": "Corner Cafe",
         "source_cart_id": "cart", "source_cart_revision": 5, "delivery_address": "Unit 9",
-        "status": "placed", "subtotal": "23.00", "total": "23.00",
+        "status": "pending", "subtotal": "23.00", "total": "23.00",
         "items": [{"item_id": "s", "name": "Soup", "quantity": 2,
                    "unit_price": "11.50", "line_total": "23.00"}],
     }
@@ -92,7 +91,7 @@ def test_cart_quantity_round_trips_when_total_has_more_digits(example):
     assert purchase.created and not purchase.response.cart_reset_pending
     assert order.items[0].quantity == quantity
     assert order.items[0].line_total == order.subtotal == order.total == expected
-    handoff = ContractCheckoutResponse.model_validate_json(purchase.response.model_dump_json())
+    handoff = CheckoutResponse.model_validate_json(purchase.response.model_dump_json())
     assert handoff.order.total == expected
     assert OrderRepository(example.path).list_for_customer("buyer") == [order]
     replay = example.checkout()

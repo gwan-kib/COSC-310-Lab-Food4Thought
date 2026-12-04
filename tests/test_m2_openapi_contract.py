@@ -1,4 +1,4 @@
-"""Audit the live Food4Thought OpenAPI against the M1 and M2 route contracts and M3 reports.
+"""Audit the live Food4Thought OpenAPI against the M1, M2 and implemented M3 contracts.
 The TestClient reads /docs and /openapi.json from the real application; isolated
 store fixtures let representative errors be exercised without touching seed data.
 """
@@ -42,6 +42,10 @@ OPERATIONS = {
     ("post", "/customers/me/checkout"): {200, 201, 401, 403, 404, 409, 422, 500},
     ("get", "/customers/me/orders"): {200, 401, 403, 500},
     ("get", "/customers/me/orders/{order_id}"): {200, 401, 403, 404, 500},
+    ("get", "/restaurants/{restaurant_id}/orders"): {200, 401, 403, 500},
+    ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): {200, 401, 403, 404, 500},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): {200, 401, 403, 404, 409, 422, 500},
+    ("patch", "/customers/me/orders/{order_id}/status"): {200, 401, 403, 404, 409, 422, 500},
     # M3 administrator reports (#156).
     ("get", "/admin/reports/restaurant-revenue"): {200, 401, 403, 500},
     ("get", "/admin/reports/most-ordered-items"): {200, 401, 403, 500},
@@ -59,6 +63,8 @@ BODY_MODELS = {
     ("post", "/customers/me/cart/items"): "AddCartItemRequest",
     ("patch", "/customers/me/cart/items/{item_id}"): "UpdateCartQuantityRequest",
     ("post", "/customers/me/checkout"): "CheckoutRequest",
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): "RestaurantOrderStatusChange",
+    ("patch", "/customers/me/orders/{order_id}/status"): "CustomerCancellation",
 }
 
 # Return models, including the separately documented existing/new cart and
@@ -83,7 +89,10 @@ SUCCESS_MODELS = {
     ("delete", "/customers/me/cart/items/{item_id}"): {200: "CartView"},
     ("delete", "/customers/me/cart/items"): {200: "CartView"},
     ("post", "/customers/me/checkout"): {200: "CheckoutResponse", 201: "CheckoutResponse"},
-    ("get", "/customers/me/orders/{order_id}"): {200: "Order"},
+    ("get", "/customers/me/orders/{order_id}"): {200: "OrderView"},
+    ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): {200: "OrderView"},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): {200: "OrderView"},
+    ("patch", "/customers/me/orders/{order_id}/status"): {200: "OrderView"},
 }
 
 PUBLIC = {
@@ -181,7 +190,8 @@ def test_response_shapes_include_m1_and_m2_models(schema):
 
     for key, model in [
         (("get", "/restaurants"), "Restaurant"),
-        (("get", "/customers/me/orders"), "Order"),
+        (("get", "/customers/me/orders"), "OrderView"),
+        (("get", "/restaurants/{restaurant_id}/orders"), "OrderView"),
     ]:
         body = _response_schema(_operation(schema, key), 200)
         assert body["type"] == "array"
@@ -220,16 +230,16 @@ def test_validation_responses_are_not_removed_from_real_input_boundaries(schema)
 
 def test_public_schema_excludes_storage_records_and_protects_examples(schema):
     models = schema["components"]["schemas"]
-    assert {"Customer", "CartView", "Order", "CheckoutResponse"} <= set(models)
+    assert {"Customer", "CartView", "OrderView", "CheckoutResponse"} <= set(models)
     assert not {"StoredCustomer", "SessionRecord", "CartRecord", "RestaurantRecord"} & set(models)
     assert not {"password", "password_hash", "role"} & set(models["Customer"]["properties"])
     assert not {"customer_id", "unit_price", "total"} & set(
         models["AddCartItemRequest"]["properties"]
     )
     assert models["CartView"]["properties"]["total"]["pattern"].endswith(r"\.[0-9]{2}$")
-    # M3 widened the readable statuses; new M2 checkouts still save `placed`.
-    assert set(models["Order"]["properties"]["status"]["enum"]) == {
-        "placed", "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"}
+    # The public receipt uses M3 lifecycle names, including for purchases saved in M2.
+    assert set(models["OrderView"]["properties"]["status"]["enum"]) == {
+        "pending", "confirmed", "preparing", "ready", "picked_up", "delivered", "cancelled"}
     assert models["MenuItem"]["properties"]["available"]["type"] == "boolean"
 
     examples = json.loads(
