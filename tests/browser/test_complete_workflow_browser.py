@@ -13,7 +13,8 @@ if os.environ.get("REQUIRE_BROWSER_TESTS") != "1":
 
 from playwright.sync_api import expect  # noqa: E402
 
-from app.repositories.order import OrderRepository
+from app.repositories.order import OrderRepository  # noqa: E402
+from contracts.order_view import stored  # noqa: E402
 
 
 def test_browser_registration_to_order_receipt_and_owned_api_detail(
@@ -76,8 +77,8 @@ def test_browser_registration_to_order_receipt_and_owned_api_detail(
                 account["id"], cart["id"], cart["revision"], address, "25.00")
 
     saved = OrderRepository(m2_store_paths["orders"]).get_order(receipt["id"])
-    assert saved is not None and saved.model_dump(mode="json") == receipt
-    assert json.loads(m2_store_paths["orders"].read_text(encoding="utf-8")) == [receipt]
+    assert saved is not None and saved.model_dump(mode="json") == stored(receipt)
+    assert json.loads(m2_store_paths["orders"].read_text(encoding="utf-8")) == [stored(receipt)]
     token = page.evaluate("sessionStorage.getItem('food4thought.customer.token')")
     assert token
     detail = page.request.get(f"{live_server}/customers/me/orders/{receipt['id']}",

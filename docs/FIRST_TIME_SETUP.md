@@ -225,7 +225,9 @@ The order repository resolves `ORDERS_DATA_PATH` when constructed. Its default
 is the included `data/orders.json`, initially an empty JSON array. For manual
 repository experiments, copy that file to a writable temporary directory and
 set `ORDERS_DATA_PATH` to the copy. A configured missing or invalid file is a
-storage error. The focused checkout tests select their own disposable files:
+storage error. Deliveries (#152) are stored inside their order in the same file.
+The driver roster, `data/drivers.json` (`DRIVERS_DATA_PATH`), is only read, so it
+needs no copy. The focused checkout tests select their own disposable files:
 `python -m pytest -q tests/test_order_repository.py tests/test_checkout_service.py tests/test_checkout_api.py`.
 
 To try checkout in `/docs`, use the disposable stores below and authorize as an active

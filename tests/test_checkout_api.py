@@ -10,6 +10,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from contracts.order_view import stored, view_of
 from app.api.auth import get_now
 from app.core.workflow import workflow_lock
 from app.main import app
@@ -56,7 +57,7 @@ def test_checkout_prices_current_menu_and_replays_saved_snapshot_after_restart(
         "source_cart_revision": attempt["cart_revision"], "delivery_address": "Purchase address",
         "status": "pending", "items": [{"item_id": "item-001", "name": "Vegetable bowl",
         "quantity": 2, "unit_price": "13.37", "line_total": "26.74"}],
-        "subtotal": "26.74", "total": "26.74",
+        "subtotal": "26.74", "total": "26.74", "delivery_status": None, "driver_name": None,
     }, "cart_reset_pending": False}
     reset = client.get(CART).json()
     assert (reset["id"], reset["revision"], reset["items"], reset["restaurant_id"]) == (
@@ -92,7 +93,7 @@ def test_checkout_prices_current_menu_and_replays_saved_snapshot_after_restart(
     assert client.get("/customers/me/orders").json() == [order, updated]
     for receipt in (order, updated):
         assert client.get(f"/customers/me/orders/{receipt['id']}").json() == receipt
-    assert json.loads(auth_accounts.paths["orders"].read_bytes()) == [order, updated]
+    assert json.loads(auth_accounts.paths["orders"].read_bytes()) == [stored(order), stored(updated)]
 
 
 @pytest.mark.parametrize("operation", ["history", "detail", "replay"])
@@ -102,14 +103,19 @@ def test_legacy_and_terminal_receipts_keep_purchase_fields_and_stored_bytes(
     legacy = json.loads(example.read_text(encoding="utf-8"))["checkout_response"]["order"]
     assert legacy["status"] == "placed"
     # Terminal examples exercise retrieval. Their actual transitions belong to #151 and #153.
+    # A Delivered order always carries its delivered delivery (#152); customers see only its
+    # stage and the saved driver name.
+    delivered = {"id": "delivery-1", "status": "delivered", "driver": {"id": "driver-001", "name": "Sam Patel"}}
     records = [legacy] + [
-        legacy | {"id": f"order-{status}", "source_cart_id": f"cart-{status}", "status": status}
-        for status in ("delivered", "cancelled")
+        legacy | {"id": f"order-{status}", "source_cart_id": f"cart-{status}", "status": status} | extra
+        for status, extra in (("delivered", {"delivery": delivered}), ("cancelled", {}))
     ]
     path = m2_store_paths["orders"]
     path.write_text(json.dumps(records), encoding="utf-8")
     before = path.read_bytes()
-    receipts = [legacy | {"status": "pending"}, *records[1:]]
+    delivered_receipt = {key: value for key, value in records[1].items() if key != "delivery"} | {
+        "delivery_status": "delivered", "driver_name": "Sam Patel"}
+    receipts = [view_of(legacy), delivered_receipt, view_of(records[2])]
     if operation == "history":
         response = client.get("/customers/me/orders")
         assert (response.status_code, response.json()) == (200, receipts)
@@ -157,7 +163,7 @@ def test_write_failure_preserves_attempt_and_retry_buys_only_once(
         purchase = client.post(CHECKOUT, json=attempt)
         assert (purchase.status_code, purchase.json()["order"]) == (200, saved)
     assert purchase.json()["cart_reset_pending"] is False
-    assert json.loads(m2_store_paths["orders"].read_bytes()) == [purchase.json()["order"]]
+    assert json.loads(m2_store_paths["orders"].read_bytes()) == [stored(purchase.json()["order"])]
     cart = client.get(CART).json()
     assert (cart["revision"], cart["items"]) == (attempt["cart_revision"] + 1, [])
 
