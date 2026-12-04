@@ -34,10 +34,10 @@
 
 - **Characterization:** `tests/test_authorization_matrix.py` (#160, 126 cases) and the existing restaurant management, demo and delivery tests ran before and after the refactor without changes.
 - **New unit tests:** `tests/test_staff_access.py` (8 cases) checks the helper directly: an assigned manager, an unassigned restaurant, wrong roles, a session role that no longer matches the stored account, and a deleted account.
-- **Result:** `python -m pytest -q --ignore=tests/browser` passed 1148 after integrating #179, #181 and `main` (2026-12-03).
+- **Result:** `python -m pytest -q --ignore=tests/browser` passed 1208 after integrating #179, #181 and `main` with #185 (2026-12-04).
 
 ## Remaining limitations
 
 - Customer checks are still spread across `CustomerService.active_customer_for`, `require_history_customer` and the route pre-checks. They behave the same, but they were not merged here, to keep this change focused on staff access.
 - `StaffAccess` rereads `staff.json` on every call. That is fine for the JSON-file scale of this project. The in-process workflow lock does not make the staff read and the later order write one transaction; the [M3 contract](M3_WORKFLOW_CONTRACT.md#json-durability-and-division-of-responsibility) documents this cross-file limit.
-- #151 and #153 should call `StaffAccess.require_assigned_restaurant_user` rather than adding a third copy.
+- #151 (PR #185) merged first with its own guard, `RestaurantService.require_assigned_restaurant_user`. That guard now delegates to `StaffAccess`, so order status changes, deliveries and restaurant management share one check. #153 should use it too.

@@ -43,6 +43,10 @@ class RestaurantService:
         # Shared with the delivery workflow (#164) so staff rules are decided in one place.
         self.access = StaffAccess(principal, staff)
 
+    def require_assigned_restaurant_user(self, restaurant_id: str) -> None:
+        """Authorize fulfillment (#151) against the caller's current restaurant assignments."""
+        self.access.require_assigned_restaurant_user(restaurant_id)
+
     def list_restaurants(
         self, cuisine: str | None = None, *, name: str | None = None
     ) -> list[Restaurant]:

@@ -392,3 +392,36 @@ def test_delivery_routes_are_documented():
     assert set(delivery["post"]["responses"]) >= {"200", "201", "401", "403", "404", "409", "500"}
     driver = paths["/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"]
     assert set(driver["patch"]["responses"]) >= {"200", "401", "403", "404", "409", "422", "500"}
+
+
+# Integration with the #151 order workflow (PR #185)
+
+
+def test_delivery_for_an_order_made_ready_through_the_staff_api(client, manager, auth_accounts, m2_store_paths):
+    customer = auth_accounts.headers("customer_a")
+    assert client.put("/customers/me/cart", headers=customer).status_code == 201
+    cart = client.post("/customers/me/cart/items", headers=customer,
+                       json={"restaurant_id": "restaurant-001", "item_id": "item-001", "quantity": 1}).json()
+    order = client.post("/customers/me/checkout", headers=customer,
+                        json={"cart_id": cart["id"], "cart_revision": cart["revision"]}).json()["order"]
+    status_path = f"{R}/orders/{order['id']}/status"
+
+    # Before Ready, the delivery cannot be created.
+    assert create(client, manager, order["id"]).status_code == 409
+    for target in ("confirmed", "preparing", "ready"):
+        assert client.patch(status_path, headers=manager, json={"status": target}).json()["status"] == target
+
+    created = create(client, manager, order["id"])
+    assigned = assign(client, manager, "driver-003", order_id=order["id"])
+
+    assert (created.status_code, assigned.status_code) == (201, 200)
+    staff_view = client.get(f"{R}/orders/{order['id']}", headers=manager).json()
+    mine = client.get(f"/customers/me/orders/{order['id']}", headers=customer).json()
+    assert staff_view == mine
+    assert (mine["status"], mine["delivery_status"], mine["driver_name"]) == ("ready", "driver_assigned", "Jordan Lee")
+    # A Ready order with a delivery can no longer be cancelled by anyone.
+    stored = m2_store_paths["orders"].read_bytes()
+    assert client.patch(f"/customers/me/orders/{order['id']}/status", headers=customer,
+                        json={"status": "cancelled"}).status_code == 409
+    assert client.patch(status_path, headers=manager, json={"status": "cancelled"}).status_code == 409
+    assert m2_store_paths["orders"].read_bytes() == stored

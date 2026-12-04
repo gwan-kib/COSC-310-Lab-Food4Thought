@@ -5,6 +5,8 @@ callers get the agreed 401/403 errors without changing any store, and allowed ro
 """
 
 import json
+import os
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -53,6 +55,11 @@ MATRIX = {
     ("post", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): MANAGER,
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): MANAGER,
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): MANAGER,
+    # The #151 order workflow (PR #185).
+    ("get", "/restaurants/{restaurant_id}/orders"): MANAGER,
+    ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): MANAGER,
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): MANAGER,
+    ("patch", "/customers/me/orders/{order_id}/status"): ACTIVE_CUSTOMER,
 }
 
 # A valid body for each operation that takes one, so refusals are about identity, not input.
@@ -70,6 +77,8 @@ BODIES = {
     ("patch", "/customers/me/cart/items/{item_id}"): {"quantity": 1},
     ("post", "/customers/me/checkout"): {"cart_id": "cart-x", "cart_revision": 1},
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): {"driver_id": "driver-001"},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): {"status": "ready"},
+    ("patch", "/customers/me/orders/{order_id}/status"): {"status": "cancelled"},
 }
 
 ROLE_KEYS = {CUSTOMER: "customer_a", ADMIN: "administrator", MANAGER: "restaurant_user"}
@@ -144,6 +153,22 @@ def _checkout_body(client, headers):
     return {"cart_id": cart["id"], "cart_revision": cart["revision"]}
 
 
+def _set_fixture_status(status):
+    # The fixture order is Ready; move it back so the call makes a real transition.
+    path = Path(os.environ["ORDERS_DATA_PATH"])
+    orders = json.loads(path.read_text())
+    orders[0]["status"] = status
+    path.write_text(json.dumps(orders), encoding="utf-8")
+
+
+def _preparing(client, headers):
+    _set_fixture_status("preparing")
+
+
+def _pending(client, headers):
+    _set_fixture_status("pending")
+
+
 def _valid_login(client, headers, accounts):
     account = accounts.accounts["customer_a"]
     return {"email": account.record.email, "password": account.password}
@@ -182,6 +207,11 @@ SUCCESS = {
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): (_delivery, 200, lambda body: body["order_id"] == "order-r1"),
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): (
         _delivery, 200, lambda body: body["driver"] == {"id": "driver-001", "name": "Sam Patel"}),
+    ("get", "/restaurants/{restaurant_id}/orders"): (None, 200, lambda body: [o["id"] for o in body] == ["order-r1"]),
+    ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): (None, 200, lambda body: body["status"] == "ready"),
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): (
+        _preparing, 200, lambda body: body["status"] == "ready"),
+    ("patch", "/customers/me/orders/{order_id}/status"): (_pending, 200, lambda body: body["status"] == "cancelled"),
 }
 
 

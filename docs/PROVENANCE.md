@@ -1434,6 +1434,18 @@ its pending-auth and local-only status.
 - Purpose and influence: Thomas approved the scope and requested a PR. Codex authored the implementation, tests and documentation. New checkout saves Pending. Customer responses translate the legacy status while preserving the purchase fields and the stored legacy record.
 - Validation: Four HTTP cases first failed on the old status. A Chromium test then exposed the cart's hidden status badge. Targeted tests verified both fixes. The full local suite with Chromium required passed 1,080 tests with two Playwright cleanup warnings on the final run. Stored terminal examples cover retrieval. The real cancellation, delivery-completion and permanent-deactivation checks belong to #151, #153 and #159.
 - Code and review: [Implementation commit](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/0dfa6f8796f4c185b92f8cf95646b01e7309e215) for [#150](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/150). A separate Codex review checked the changes and identified the fixture and response-model overlap with [PR #179](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/179).
+- Review follow-up: [Sreeram's approval on PR #183](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/183#pullrequestreview-6181112799) records the peer review. Codex resolved the provenance conflict by retaining both #177 entries and the #150 entry. The responsible student's walkthrough remains pending.
+
+### Restaurant order management and customer cancellation (#151)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner.
+- Artifacts: order management routes and service, restaurant assignment check, receipt projection, order repository, generated OpenAPI, data model notes and `tests/test_order_management.py`.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Purpose and influence: Thomas confirmed the shared `replace_order(order)` signature and authorized the PR. Codex wrote the implementation, tests and documentation against the approved #148 matrix and #150 snapshot model.
+- Validation: The first 25 cases failed against the missing routes and repository method. Independent Codex review identified the shared receipt projection needed for #179 and a timing-dependent inactive-customer error. Both follow-up tests failed before their changes. All 27 focused tests passed, including a real checkout and cancellation with comparison of every purchase field after a fresh repository read. The full Chromium-required suite passed all 1,135 tests.
+- Code and review: [Issue #151](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/151), branch `feature/151-restaurant-orders`. Responsible-student walkthrough and peer review pending.
+
 - Student walkthrough and peer review: pending.
 
 ### Entry 104: Delivery creation and driver assignment (#152)
@@ -1448,6 +1460,8 @@ its pending-auth and local-only status.
 - PR or commit: Branch `feature/152-deliveries` (built on `feature/156-reports` for the M3 statuses).
 - Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Review follow-up (PR #179, 2026-12-03, Claude): merged `main` (#174–#176) and Thomas's #150 branch (PR #183), and adopted its `PurchaseSnapshot` / `OrderView` / `CheckoutReceipt` design instead of a second copy. `OrderView` keeps #150's `placed` → `pending` read normalization and adds `delivery_status` / `driver_name`. Updated #150's legacy-receipt test, and the Reports and My Orders browser fixtures, so saved Picked Up/Delivered orders carry their matching delivery. `python -m pytest -q --ignore=tests/browser` passed 1013 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 122. Student review of this follow-up: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Integration follow-up (2026-12-04, Claude): merged `main` with #185 (#151). There is one `replace_order`: #185's purchase-field check plus the full `Order` validation, which also enforces that order and delivery states agree. Removed the second `OrderView.of` that git auto-merged into `AssignDriverRequest`, keeping the delivery-aware version. #185's fixtures give Picked Up/Delivered orders their delivery and expect the view's delivery fields. A new test takes a real checkout through confirm → preparing → ready with the #185 staff API, creates the delivery and assigns a driver, then checks that the staff and customer views match and that a Ready order can't be cancelled. `python -m pytest -q --ignore=tests/browser` passed 1046. Student review of this follow-up: pending.
+
 
 ### Entry 106: Authorization audit across the M3 API (#160)
 
@@ -1462,6 +1476,8 @@ its pending-auth and local-only status.
 - Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Review follow-up (PR #181, 2026-12-03, Claude): every allowed call now runs against state where it can succeed: a cart, a cart line, a cart ready to check out, a delivery, valid sign-in details. Each asserts the documented success status and a meaningful body, so a 404/409/422/500 no longer counts as access. Inactive-customer reads and the repeated deactivation must now succeed with no store changes. Every no-change check includes the driver roster. Wrong-credential sign-in is a separate test. The PR now refs #160 rather than closing it, until the #151/#153/#177 routes are added. `tests/test_authorization_matrix.py` passes 127. Student review of this follow-up: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
 - Integration follow-up (2026-12-03, Claude): after #177 merged, added `GET /auth/session` to the matrix as "any signed-in role", with checks that each role reads only its own session and nothing is written. `tests/test_authorization_matrix.py` passes 131. Student review of this follow-up: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Integration follow-up (2026-12-04, Claude): after #185 merged, the inventory check failed, as designed, because the four #151 operations were missing. They are now in `MATRIX` and `SUCCESS`. Staff move a Preparing order to Ready, and the customer cancels a Pending order, both as real transitions. Unassigned restaurants, other roles and inactive customers are refused with no store changes. `tests/test_authorization_matrix.py` passes 154. Student review of this follow-up: pending.
+
 
 
 ### Entry 107: Shared staff authorization refactor (#164)
