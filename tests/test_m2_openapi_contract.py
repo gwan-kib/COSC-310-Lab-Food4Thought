@@ -1,4 +1,4 @@
-"""Audit the live Food4Thought OpenAPI against the M1 and M2 route contracts and M3 reports.
+"""Audit the live Food4Thought OpenAPI against the M1, M2 and implemented M3 contracts.
 The TestClient reads /docs and /openapi.json from the real application; isolated
 store fixtures let representative errors be exercised without touching seed data.
 """
@@ -42,6 +42,10 @@ OPERATIONS = {
     ("post", "/customers/me/checkout"): {200, 201, 401, 403, 404, 409, 422, 500},
     ("get", "/customers/me/orders"): {200, 401, 403, 500},
     ("get", "/customers/me/orders/{order_id}"): {200, 401, 403, 404, 500},
+    ("get", "/restaurants/{restaurant_id}/orders"): {200, 401, 403, 500},
+    ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): {200, 401, 403, 404, 500},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): {200, 401, 403, 404, 409, 422, 500},
+    ("patch", "/customers/me/orders/{order_id}/status"): {200, 401, 403, 404, 409, 422, 500},
     # M3 administrator reports (#156).
     ("get", "/admin/reports/restaurant-revenue"): {200, 401, 403, 500},
     ("get", "/admin/reports/most-ordered-items"): {200, 401, 403, 500},
@@ -65,6 +69,8 @@ BODY_MODELS = {
     ("patch", "/customers/me/cart/items/{item_id}"): "UpdateCartQuantityRequest",
     ("post", "/customers/me/checkout"): "CheckoutRequest",
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): "AssignDriverRequest",
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): "RestaurantOrderStatusChange",
+    ("patch", "/customers/me/orders/{order_id}/status"): "CustomerCancellation",
 }
 
 # Return models, including the separately documented existing/new cart and
@@ -94,6 +100,9 @@ SUCCESS_MODELS = {
     ("post", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200: "DeliveryView", 201: "DeliveryView"},
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200: "DeliveryView"},
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): {200: "DeliveryView"},
+    ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): {200: "OrderView"},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): {200: "OrderView"},
+    ("patch", "/customers/me/orders/{order_id}/status"): {200: "OrderView"},
 }
 
 PUBLIC = {
@@ -193,6 +202,7 @@ def test_response_shapes_include_m1_and_m2_models(schema):
         (("get", "/restaurants"), "Restaurant"),
         (("get", "/customers/me/orders"), "OrderView"),
         (("get", "/restaurants/{restaurant_id}/drivers"), "Driver"),
+        (("get", "/restaurants/{restaurant_id}/orders"), "OrderView"),
     ]:
         body = _response_schema(_operation(schema, key), 200)
         assert body["type"] == "array"
