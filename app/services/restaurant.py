@@ -65,6 +65,10 @@ class RestaurantService:
         if restaurant_id not in account.restaurant_ids:
             raise PermissionDenied()
 
+    def require_assigned_restaurant_user(self, restaurant_id: str) -> None:
+        """Authorize fulfillment against the caller's current restaurant assignments."""
+        self._require_assignment(self._require_staff("restaurant_user"), restaurant_id)
+
     def list_restaurants(
         self, cuisine: str | None = None, *, name: str | None = None
     ) -> list[Restaurant]:
