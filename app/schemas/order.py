@@ -86,6 +86,11 @@ class OrderView(PurchaseSnapshot):
 
     status: Annotated[LifecycleStatus, BeforeValidator(normalized_status)]
 
+    @classmethod
+    def of(cls, order: Order) -> Self:
+        """Build the public receipt from the saved order, without live catalog lookups."""
+        return cls.model_validate(order, from_attributes=True)
+
 
 class CheckoutReceipt(OrderModel):
     order: Order
