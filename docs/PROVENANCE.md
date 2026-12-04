@@ -1445,3 +1445,15 @@ its pending-auth and local-only status.
 - Purpose and influence: Thomas confirmed the shared `replace_order(order)` signature and authorized the PR. Codex wrote the implementation, tests and documentation against the approved #148 matrix and #150 snapshot model.
 - Validation: The first 25 cases failed against the missing routes and repository method. Independent Codex review identified the shared receipt projection needed for #179 and a timing-dependent inactive-customer error. Both follow-up tests failed before their changes. All 27 focused tests passed, including a real checkout and cancellation with comparison of every purchase field after a fresh repository read. The full Chromium-required suite passed all 1,135 tests.
 - Code and review: [Issue #151](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/151), branch `feature/151-restaurant-orders`. Responsible-student walkthrough and peer review pending.
+
+### Entry 111: Cancel Order on My Orders (#154)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #154.
+- Artifact: the cancel controls in `frontend/orders.js`, `frontend/orders.html` and `frontend/styles.css`, the README feature line, and `tests/browser/test_cancel_order_browser.py`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Finish #154's remaining work after #185 (#151) merged. An active customer cancels their own Pending or Confirmed order from the Active list or the receipt.
+- Influence: Claude added a two-step control (**Cancel order**, then **Yes, cancel order** or **Keep order**) that calls `PATCH /customers/me/orders/{id}/status`. After success or any error, the list and receipt are refreshed from the backend. A 409 (for example, staff already started preparing) shows a clear message with the latest status. Controls appear only for an active customer, read from `/customers/me`, and only for Pending, legacy Placed or Confirmed orders. The backend still enforces every rule.
+- Validation: `tests/browser/test_cancel_order_browser.py` (7 cases) covers Pending, legacy Placed and Confirmed from the list, which orders offer the control, receipt cancel and **Keep order**, a 409 after staff progress, and inactive customers. 6 failed before the change (the inactive case already passed, since no controls existed) and all 7 pass after. The existing My Orders browser tests still pass. I checked desktop and 390 px screenshots.
+- PR or commit: Branch `feature/154-cancel-order`.
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this code.

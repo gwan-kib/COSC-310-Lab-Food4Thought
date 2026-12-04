@@ -1,12 +1,15 @@
 // Drive Food4Thought's My Orders page: list the signed-in customer's saved orders as
-// active or past and reopen any receipt from its saved snapshot (#154). The page only
-// reads the customer order API, so the backend still decides ownership and status.
+// active or past, reopen any receipt from its saved snapshot, and let an active customer
+// cancel a Pending or Confirmed order (#154, using the #151 API). The backend still decides
+// ownership, eligibility and status; the page always refreshes from it after a change.
 
 import { customerToken, customerRequest, customerError } from "./customer-session.js";
 import "./session-navigation.js";
 import { orderStatusLabel, setStatus } from "./ui.js";
 
 const PAST = new Set(["delivered", "cancelled"]);
+// Customers may cancel only before preparation starts (M3 contract); the API enforces it.
+const CANCELLABLE = new Set(["pending", "confirmed"]);
 // Customer wording for the saved delivery stage; staff-only details are never shown.
 const DELIVERY_LABELS = {
   pending: "Waiting for a driver", driver_assigned: "Driver assigned", en_route: "On the way",
@@ -19,6 +22,16 @@ const detail = el("order-detail");
 const detailMessage = el("detail-status-message");
 let listRequest = 0;
 let detailRequest = 0;
+// Inactive customers keep read-only access, so they are offered no cancel controls.
+let customerActive = false;
+let profileRequest = Promise.resolve();
+
+function loadProfile() {
+  profileRequest = read("/customers/me").then(response => {
+    customerActive = response.ok && response.body?.status === "active";
+  });
+  return profileRequest;
+}
 
 // A network failure or timeout becomes an error response the page can show.
 async function read(path) {
@@ -43,6 +56,70 @@ function selectedOrderId() {
   }
 }
 
+function canCancel(order) {
+  return customerActive && CANCELLABLE.has(order.status);
+}
+
+// A two-step control: the first click asks for confirmation, the second sends the request.
+function cancelControl(order, onCancel) {
+  const wrapper = document.createElement("span");
+  wrapper.className = "order-actions";
+  const start = document.createElement("button");
+  start.type = "button";
+  start.className = "order-cancel";
+  start.textContent = "Cancel order";
+  const confirm = document.createElement("button");
+  confirm.type = "button";
+  confirm.className = "order-cancel-confirm";
+  confirm.textContent = "Yes, cancel order";
+  const keep = document.createElement("button");
+  keep.type = "button";
+
+  keep.textContent = "Keep order";
+  confirm.hidden = keep.hidden = true;
+  start.addEventListener("click", () => {
+    start.hidden = true;
+    confirm.hidden = keep.hidden = false;
+    confirm.focus();
+  });
+  keep.addEventListener("click", () => {
+    start.hidden = false;
+    confirm.hidden = keep.hidden = true;
+    start.focus();
+  });
+  confirm.addEventListener("click", () => {
+    confirm.disabled = keep.disabled = true;
+    onCancel(order.id);
+  });
+  wrapper.append(start, confirm, keep);
+  return wrapper;
+}
+
+async function cancelOrder(orderId, messageEl) {
+  setStatus(messageEl, "Cancelling order…", "loading");
+  let response;
+  try {
+    response = await customerRequest(`/customers/me/orders/${encodeURIComponent(orderId)}/status`, {
+      method: "PATCH", payload: { status: "cancelled" },
+    });
+  } catch {
+    response = { ok: false, status: 0, body: { detail: "Could not reach the server. Try again." } };
+  }
+  if (response.ok) {
+    loadProfile();
+    await Promise.all([loadOrders(), loadDetail()]);
+    setStatus(messageEl, `Order ${orderId} was cancelled.`, "success");
+    return;
+  }
+  const message = response.status === 409
+    ? "This order can no longer be cancelled. It may have just moved on; showing its latest status."
+    : customerError(response.status, response.body);
+  // Show the backend's current view of the order, whatever went wrong.
+  loadProfile();
+  await Promise.all([loadOrders(), loadDetail()]);
+  setStatus(messageEl, message, "error");
+}
+
 function orderRow(order) {
   const row = document.createElement("li");
   const anchor = document.createElement("a");
@@ -56,6 +133,7 @@ function orderRow(order) {
   const count = order.items.reduce((total, item) => total + BigInt(item.quantity), 0n);
   summary.textContent = ` ${count} item${count === 1n ? "" : "s"} · $${order.total} · ${order.id}`;
   row.append(anchor, " ", status, summary);
+  if (canCancel(order)) row.append(" ", cancelControl(order, id => cancelOrder(id, ordersStatus)));
   return row;
 }
 
@@ -75,7 +153,7 @@ async function loadOrders() {
     return;
   }
   setStatus(ordersStatus, "Loading your orders…", "loading");
-  const response = await read("/customers/me/orders");
+  const [response] = await Promise.all([read("/customers/me/orders"), profileRequest]);
   if (request !== listRequest) return;
   if (!response.ok) {
     active.replaceChildren();
@@ -109,6 +187,14 @@ function renderDetail(order) {
     return row;
   }));
   el("detail-total").textContent = `$${order.total}`;
+  const actions = el("detail-actions");
+  actions.replaceChildren();
+  actions.hidden = !canCancel(order);
+  if (canCancel(order)) {
+    const control = cancelControl(order, id => cancelOrder(id, detailMessage));
+    control.querySelector("button").id = "cancel-order";
+    actions.append(control);
+  }
 }
 
 async function loadDetail() {
@@ -118,7 +204,8 @@ async function loadDetail() {
   if (detail.hidden) return;
   el("detail-body").hidden = true;
   setStatus(detailMessage, "Loading order…", "loading");
-  const response = await read(`/customers/me/orders/${encodeURIComponent(orderId)}`);
+  const [response] = await Promise.all([
+    read(`/customers/me/orders/${encodeURIComponent(orderId)}`), profileRequest]);
   if (request !== detailRequest) return;
   if (!response.ok) {
     setStatus(detailMessage, customerError(response.status, response.body), "error");
@@ -129,6 +216,7 @@ async function loadDetail() {
 }
 
 function refresh() {
+  if (customerToken()) loadProfile();
   loadOrders();
   loadDetail();
 }
