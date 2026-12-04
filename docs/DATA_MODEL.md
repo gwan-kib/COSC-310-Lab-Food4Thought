@@ -83,6 +83,15 @@ silently omit items. A valid unavailable item stays visible with its current pri
 | Account, session and ownership | Checked on each request. Inactive customers retain access to their own history and details. Checkout, including replay, requires an active customer. Receipt reads use the saved order for all purchase details. |
 | Order status | Fulfillment state. New orders start at `pending`. Customer history, detail and checkout replay report the saved state, including `delivered` and `cancelled`. They display an M2 `placed` receipt as `pending` without rewriting the stored order. |
 
+Restaurant order lists and details use the same saved receipt and preserve insertion order.
+Assigned restaurant staff can confirm a Pending order, start preparing a Confirmed order,
+and mark a Preparing order Ready. The active owner or assigned staff can cancel a Pending
+or Confirmed order. A repeat of the current allowed target returns the saved receipt without
+writing. A conflicting transition returns 409. Customer cancellation and restaurant changes
+share the workflow lock across the scope check, status check, and save. The repository
+compares all `PurchaseSnapshot` fields before replacing the record at its original position.
+Delivered and Cancelled receipts remain readable.
+
 The [M2 example bundle](examples/m2.json) contains public response and stored cart examples with fictional credentials. Its receipt records two items totaling `39.00`, status `placed`, and no delivery or driver fields.
 The [receipt tests](../tests/test_checkout_api.py) exercise both purchases around a price and address change and reread mixed M2 and terminal records.
 The [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) assigns cancellation and delivery writes to #151–#153. Those operations must preserve the purchase fields above when they update fulfillment.
