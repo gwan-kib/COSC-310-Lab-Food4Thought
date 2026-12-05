@@ -1638,3 +1638,15 @@ its pending-auth and local-only status.
 - Student review status: Sreeram Nara reported on 2026-12-04 that he has read this code, including the #186 review follow-up, and can explain it. This is his own statement, not an agent check.
 
 - Review follow-up and merge integration (PR #186, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): added a generation guard to ignore stale customer-profile responses, invalidated pending profile reads on sign-out, and added a browser regression that releases an old active response after a newer inactive response. Integrated current main, preserving all concurrent provenance records and Docker/CI/staff-access changes. Validation: static source and merge-path inspection; fresh integrated CI and requesting-student walkthrough pending.
+
+### Entry 119: Delivery pickup and completion (#153)
+
+- Student(s): Thomas Chen (`Tc2006415`), #153 assignee.
+- Artifact: Delivery status request, route and service; delivery integration, authorization and OpenAPI tests; README endpoint table, authorization matrix and M3 demonstration instructions.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose: Implement the pickup and completion rules in the agreed #148 contract using the merged #151 and #152 workflows.
+- Influence: Codex wrote the tests, implementation and documentation. The service updates both statuses through the existing order replacement. The tests exercise staff and customer APIs, inject a replacement failure for each transition, then reload, retry, and check the purchase snapshot and reports.
+- Validation: The focused test-first commit produced 25 expected failures and 214 passes before implementation. All 239 focused cases passed after implementation. The pull request records the broader verification. Automated review identified a stale test-module description, which was corrected.
+- Commits: [Tests](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/c5deb8e) and [implementation](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/81f7580).
+- Student review status: Thomas confirmed the implementation approach. Student walkthrough of the resulting code and peer review are pending.
