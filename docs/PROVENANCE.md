@@ -1712,3 +1712,13 @@ its pending-auth and local-only status.
 - Validation: Codex inspected the changed tests against the implemented routes, UI controls and test fixtures. The PR records execution results and links to the CI and Compose evidence.
 - PR or commit: [PR #194](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/194).
 - Student review status: Responsible-student walkthrough and peer review pending.
+
+
+### M3 evaluator documentation and Scrum reconstruction (#165)
+
+- Student(s): Gwantana Kiboigo (requested documentation follow-up).
+- Artifact: `README.md`, `docs/milestone3/EVALUATOR_GUIDE.md`, `DOCKER_SETUP.md`, `DEMO_DATA.md`, `M3_WORKFLOW_CONTRACT.md`, `docs/DATA_MODEL.md`, `scrum/M3-SCRUM-PLANNING-2026-11-27.md`.
+- Label: AI-GENERATED.
+- AI tool: ChatGPT.
+- Purpose and influence: synthesize the existing M3 evaluator instructions, five documented scenarios, source/contract evidence, release gates and Scrum backlog/PR history. The planning date is derived from GitHub UTC timestamps converted to Kelowna time; the record is not invented meeting minutes. Retrospective observations are linked to merged work, not asserted verbal team decisions.
+- Validation: inspected main `fe845ec`, Compose and seed docs, live-contract test definitions, route declarations, actual issue/PR history, and passing [CI](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/47489188005) / [Docker smoke](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/47489187968). No new local test or archive-only execution, Canvas re-read, independent teammate verification or student sign-off claimed. Follow-up PR linked to [#165](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/165).

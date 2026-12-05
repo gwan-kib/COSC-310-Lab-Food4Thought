@@ -4,11 +4,11 @@
 
 Food4Thought is the COSC 310 team's JSON-backed food-delivery application. Restaurant discovery, menus and staff-authorized management extend the M1 vertical slice. The integrated M2 backend supports customer registration, authentication, profiles, account deactivation, carts, checkout with saved order receipts, and owner-scoped order history/details. The customer account, staff sign-in and cart/checkout browser pages are implemented; [PR #133](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/133) added the connected customer-to-order UI, including receipt recovery.
 
-See the [M2 handoff audit and outstanding release gates](docs/milestones/M2.md#m2-submission-readiness-audit-issue-104). Historical M1 decisions remain in the [M1 checkpoint](docs/milestones/M1.md).
+M3 adds restaurant order progression and cancellation, delivery creation and driver assignment, customer tracking, historical receipts, administrator reports, and a two-image Docker demo. See the [M3 evaluator guide](docs/milestone3/EVALUATOR_GUIDE.md) for the assessed workflow and evidence. Earlier milestones remain available in the [M2 handoff audit](docs/milestones/M2.md#m2-submission-readiness-audit-issue-104) and [M1 checkpoint](docs/milestones/M1.md).
 
 ## Docker demo (M3)
 
-To run the packaged frontend and backend without host Python or Node, see [M3 Docker setup](docs/milestone3/DOCKER_SETUP.md). The Docker deployment uses isolated demo data and the shared sign-in page.
+For assessment, start with the [M3 evaluator guide](docs/milestone3/EVALUATOR_GUIDE.md) and [Docker load/start instructions](docs/milestone3/DOCKER_SETUP.md#run-prebuilt-images-evaluator). The deployment uses isolated demo data and the shared sign-in page at `http://127.0.0.1:8080/app/`. The final archives and assessed tag are produced under [#166](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/166). Do not rebuild the submitted images for assessment.
 
 ## Requirements (local development)
 
@@ -65,7 +65,7 @@ The server starts at `http://127.0.0.1:8000`; stop it with `Ctrl+C`.
 | Interactive API documentation | [Swagger UI](http://127.0.0.1:8000/docs) |
 | Generated API schema | [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) |
 
-The root URL redirects to the customer page. Select a restaurant to view its details and menu; selection is retained in the URL. A menu-loading failure leaves successfully loaded details visible; selecting the restaurant again retries.
+The root URL opens the shared sign-in/account entry. Select a restaurant to view its details and menu; selection is retained in the URL. A menu-loading failure leaves successfully loaded details visible; selecting the restaurant again retries.
 
 For the customer-to-order flow, sign in through **My account**, return to a restaurant menu, and choose **Add to cart** on an available item. Open **My cart** to review the delivery address and current prices, change a quantity, remove a line or clear the cart. **Refresh cart** shows the previous and current totals when the amount changes. If the address fails to load, refresh before placing a new order. If an item is unavailable, choose **Remove** beside it.
 
@@ -104,6 +104,10 @@ For fulfillment, sign in as a manager and choose **Manage orders** in the assign
 | `POST /customers/me/checkout` | Purchase a cart revision (201) or retrieve its saved order on retry (200) |
 | `GET /customers/me/orders` | Own saved orders in insertion order; `[]` if none; inactive customers retain read access |
 | `GET /customers/me/orders/{order_id}` | Read an owned saved order, including original items, prices and address; inactive owners retain access |
+| `PATCH /customers/me/orders/{order_id}/status` | Active owner: cancel a Pending or Confirmed order; send `{"status":"cancelled"}` |
+| `GET /restaurants/{restaurant_id}/orders` | Assigned restaurant user: list saved orders |
+| `GET /restaurants/{restaurant_id}/orders/{order_id}` | Assigned restaurant user: retrieve a scoped order |
+| `PATCH /restaurants/{restaurant_id}/orders/{order_id}/status` | Assigned restaurant user: confirm, prepare, mark ready or cancel an eligible order |
 | `PATCH /customers/me/cart/items/{item_id}` | Set an existing available line to the supplied positive integer `quantity` and return the repriced cart |
 | `GET /admin/reports/restaurant-revenue` | Administrator only: saved totals of **delivered** orders per restaurant, highest first |
 | `GET /admin/reports/most-ordered-items` | Administrator only: purchased quantities per restaurant item across all statuses, highest first |
@@ -161,9 +165,9 @@ app/schemas/            Pydantic request, response and persistence models
 app/core/               Shared configuration, security, pricing, locks and JSON helpers
 app/scripts/            Local staff account provisioning (not a public endpoint)
 frontend/               Discovery, account, cart/checkout, staff sign-in and restaurant management pages
-data/                   Six JSON stores: restaurants, customers, sessions, staff, carts, orders
+data/                   Six writable JSON stores plus the read-only driver roster
 tests/                  Backend/API tests; tests/browser/ for customer and management pages
-scrum/                  Signed team agreement and M1 sprint planning
+scrum/                  Team agreement and milestone planning/review records
 docs/                   Setup, testing, API contract, milestones, provenance
 .github/                CI, issue templates, and PR template
 requirements.txt        Pinned application/backend-test dependencies
@@ -179,5 +183,6 @@ requirements-dev.txt    Pinned browser-test dependencies
 - [M2 API/persistence contract](docs/M2_API_CONTRACT.md), [data model](docs/DATA_MODEL.md), and [M2 evidence/status](docs/milestones/M2.md).
 - [M1 Engineering Decision Receipt — menu-item price validation](docs/DECISION_RECEIPT.md)
 - [Shared AI provenance record](docs/PROVENANCE.md)
-- [M1 sprint plan](scrum/SPRINT-Planning-M1.md) and [signed team agreement](scrum/team-agreement.md)
+- [M3 evaluator guide](docs/milestone3/EVALUATOR_GUIDE.md), [M3 workflow contract](docs/milestone3/M3_WORKFLOW_CONTRACT.md), and [M3 refactor decision](docs/milestone3/REFACTOR_164_STAFF_ACCESS.md)
+- [M3 Scrum planning and review evidence](scrum/M3-SCRUM-PLANNING-2026-11-27.md), [M1 sprint plan](scrum/SPRINT-Planning-M1.md), and [signed team agreement](scrum/team-agreement.md)
 - [Agent instructions](AGENTS.md)

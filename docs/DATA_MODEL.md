@@ -96,7 +96,7 @@ Delivered and Cancelled receipts remain readable.
 
 The [M2 example bundle](examples/m2.json) contains public response and stored cart examples with fictional credentials. Its receipt records two items totaling `39.00`, status `placed`, and no delivery or driver fields.
 The [receipt tests](../tests/test_checkout_api.py) exercise both purchases around a price and address change and reread mixed M2 and terminal records.
-The [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) assigns cancellation and delivery writes to #151–#153. Those operations must preserve the purchase fields above when they update fulfillment.
+The [M3 workflow contract](milestone3/M3_WORKFLOW_CONTRACT.md) and merged #151–#153 implement cancellation and delivery writes. Delivery creation is Ready-only; the saved driver is assigned before pickup; pickup writes `picked_up` / `en_route` and completion writes `delivered` / `delivered` in one order-file replacement. Repeating an already committed target returns the saved view. All updates preserve the purchase snapshot. The [staff-access refactor](milestone3/REFACTOR_164_STAFF_ACCESS.md) centralizes current-role and assignment checks. Reports read the saved order store: revenue counts delivered orders only; item quantities count all saved purchases (including cancelled); status counts normalize legacy `placed` to `pending`. Report reads do not mutate stores.
 
 ## Consistency and compatibility
 
@@ -122,7 +122,7 @@ revision. The saved order is the durable receipt for lost responses or failed
 reset. Cart mutations consult that receipt and reject edits until recovery.
 The full [retry policy](M2_API_CONTRACT.md#checkout-ordering-failures-and-retry-contract)
 also prevents clearing a later cart revision. No claim of multiworker/external
-writer coordination, power-loss durability, or complete M3 recovery is made.
+writer coordination or power-loss durability is made. An embedded delivery and its parent order are one atomic file replacement, not a separate two-file transaction. The [M3 test matrix](TESTING.md#m3-integration-and-regression-evidence-163) records the exercised failure/retry boundaries; final image-archive verification remains #166.
 
 Checkout acquires [the workflow lock](../app/core/workflow.py). The other
 writers must acquire that same lock for cross-store serialization to hold in the
