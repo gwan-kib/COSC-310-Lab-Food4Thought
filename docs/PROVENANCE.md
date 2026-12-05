@@ -1626,7 +1626,7 @@ its pending-auth and local-only status.
 
 ### Manager menu editor (#169)
 
-- Responsible student: Thomas (`@Tc2006415`), issue owner. Student walkthrough and peer review pending.
+- Responsible student: Thomas (`@Tc2006415`), issue owner. Verbal approval of the implementation reported by Gwantana Kiboigo on 2026-12-04; not a direct written statement from Thomas. Peer review: [PR #189 approval](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/189#pullrequestreview-6200268034).
 - Label: `AI-GENERATED`
 - AI tool: OpenAI Codex.
 - Purpose and influence: The user confirmed that managers should see saved values immediately and customers should see them on the next menu load. Codex implemented the item form, wrote the browser tests, and updated the setup, testing, and M3 demo instructions.
@@ -1634,7 +1634,7 @@ its pending-auth and local-only status.
 - Verification: Chromium reproduced the missing controls before implementation. With isolated stores, a manager created an item at $6.00 and changed its price to $7.50. The customer refreshed an existing cart, purchased at the new price, and reopened the original $6.00 receipt. Tests also exercised rejected drafts, assignment loss, a gateway timeout after a successful create, and concurrent edits in two staff tabs.
 - Test run: With `REQUIRE_BROWSER_TESTS=1`, the final `python -m pytest -q -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true --tb=short` passed all 1,374 tests. An earlier local suite attempt stopped at the 120-second timeout.
 - Code: [Issue #169](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/169), branch `feature/169-manager-menu-editor`.
-- [PR #189 review follow-up](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/189#pullrequestreview-6200171596). Codex reproduced the retry and access-state failures in Chromium, preserved the recovery warning after closing the dialog, and applied the current access restriction when displaying a delayed create response. All 12 menu-editor browser cases passed locally after integrating #182. Student walkthrough remains pending.
+- [PR #189 review follow-up](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/189#pullrequestreview-6200171596). Codex reproduced the retry and access-state failures in Chromium, preserved the recovery warning after closing the dialog, and applied the current access restriction when displaying a delayed create response. All 12 menu-editor browser cases passed locally after integrating #182. Gwantana reported Thomas's verbal confirmation following the re-review on 2026-12-04. This is teammate-reported confirmation, not independent verification of the walkthrough.
 
 ### Entry 117: Cancel Order on My Orders (#154)
 
