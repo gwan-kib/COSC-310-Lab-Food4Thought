@@ -6,6 +6,8 @@ This guide describes the implemented FastAPI backend and customer discovery, acc
 
 For later sessions on a machine that is already configured, use [Quick Setup](QUICK_SETUP.md).
 
+For the alternative two-container demo, follow [M3 Docker setup](milestone3/DOCKER_SETUP.md). The Python and Git prerequisites below apply to local development, not the prebuilt-image deployment.
+
 ## 1. Prerequisites
 
 Install:

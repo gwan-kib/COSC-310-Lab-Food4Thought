@@ -229,3 +229,49 @@ def test_deactivation_after_the_controls_were_shown_is_refused_and_removes_them(
     expect(page.locator("#cancel-status")).to_have_text("Customer is inactive")
     expect(page.get_by_role("button", name="Cancel order")).to_have_count(0)
     assert _saved_status(m2_store_paths, "o1") == "pending"
+
+def test_an_older_active_profile_cannot_override_a_newer_inactive_profile(
+    page, live_server, auth_accounts, m2_store_paths
+):
+    _seed(m2_store_paths, _order("o1", "pending"))
+    sign_in_customer(page, live_server, auth_accounts)
+    page.goto(f"{live_server}/app/orders.html")
+    expect(_active(page).get_by_role("button", name="Cancel order")).to_be_visible()
+
+    # Hold just the next real profile response, after its active body has been read.
+    # Subsequent refreshes use the real fetch normally.
+    page.evaluate("""() => {
+        const originalFetch = window.fetch;
+        window.fetch = async (...args) => {
+            if (args[0] !== "/customers/me") return originalFetch(...args);
+            window.fetch = originalFetch;
+            const response = await originalFetch(...args);
+            const body = await response.text();
+            const delayed = new Response(body, {status: response.status});
+            delayed.text = async () => {
+                window.oldProfileRead = true;
+                return body;
+            };
+            return new Promise(resolve => {
+                window.releaseOldProfile = () => resolve(delayed);
+            });
+        };
+    }""")
+    refresh = page.get_by_role("button", name="Refresh orders")
+    refresh.click()
+    page.wait_for_function("typeof window.releaseOldProfile === 'function'")
+
+    _deactivate(page, live_server, auth_accounts)
+    refresh.click()
+    expect(page.locator("#orders-status")).to_have_text("")
+    expect(_active(page).get_by_role("button", name="Cancel order")).to_have_count(0)
+
+    page.evaluate("window.releaseOldProfile()")
+    page.wait_for_function("window.oldProfileRead === true")
+    _active(page).get_by_role("link").click()
+    expect(page.locator("#detail-order-id")).to_have_text("o1")
+    expect(page.locator("#detail-body")).to_be_visible()
+    expect(page.locator("#cancel-order")).to_have_count(0)
+    expect(page.locator("#cancel-check-status")).to_have_text("")
+    assert _saved_status(m2_store_paths, "o1") == "pending"
+    assert page.page_errors == []

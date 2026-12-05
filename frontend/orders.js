@@ -28,6 +28,7 @@ let detailRequest = 0;
 // "active", "inactive", or "unknown" when the profile could not be read. Only an active
 // customer is offered cancel controls; inactive customers keep read-only access.
 let profileState = "unknown";
+let profileGeneration = 0;
 let profileRequest = Promise.resolve();
 // Orders with a cancellation in flight, so neither view nor a refresh can send another.
 const pendingCancels = new Set();
@@ -42,7 +43,9 @@ async function read(path) {
 }
 
 function loadProfile() {
+  const generation = ++profileGeneration;
   profileRequest = read("/customers/me").then(response => {
+    if (generation !== profileGeneration) return;
     if (response.ok && (response.body?.status === "active" || response.body?.status === "inactive")) {
       profileState = response.body.status;
       setStatus(eligibilityStatus, "");
@@ -252,7 +255,9 @@ function refresh() {
   if (customerToken()) {
     loadProfile();
   } else {
+    ++profileGeneration;
     profileState = "unknown";
+    profileRequest = Promise.resolve();
     setStatus(eligibilityStatus, "");
   }
   loadOrders();

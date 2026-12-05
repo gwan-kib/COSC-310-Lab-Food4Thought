@@ -15,9 +15,9 @@ from app.schemas.customer import Principal
 from app.schemas.order import AssignDriverRequest, DeliveryView, Driver
 from app.schemas.restaurant import ErrorResponse
 from app.services.delivery import (
-    DeliveryConflictError, DeliveryNotFoundError, DeliveryService, DriverNotFoundError,
-    FulfillmentAccessDenied, FulfillmentAuthenticationRequired, OrderNotFoundError,
+    DeliveryConflictError, DeliveryNotFoundError, DeliveryService, DriverNotFoundError, OrderNotFoundError,
 )
+from app.services.staff_access import AuthenticationRequired, PermissionDenied
 
 router = APIRouter(prefix="/restaurants/{restaurant_id}", tags=["deliveries"])
 
@@ -47,9 +47,9 @@ Service = Annotated[DeliveryService, Depends(get_delivery_service)]
 def fulfillment_errors():
     try:
         yield
-    except FulfillmentAuthenticationRequired:
+    except AuthenticationRequired:
         raise authentication_required() from None
-    except FulfillmentAccessDenied:
+    except PermissionDenied:
         raise HTTPException(403, "Operation not permitted") from None
     except OrderNotFoundError:
         raise HTTPException(404, "Order not found") from None
