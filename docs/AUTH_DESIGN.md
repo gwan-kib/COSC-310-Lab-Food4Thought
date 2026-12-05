@@ -211,7 +211,8 @@ Request ──▶ get_current_principal dependency               (identity)
     (#164): `StaffAccess.require(role)` returns the current `StaffAccount`, and
     `require_assigned_restaurant_user(restaurant_id)` also checks the assignment. Both raise
     `AuthenticationRequired` or `PermissionDenied`. Restaurant management and deliveries
-    both use it, and #151/#153 should too.
+    both use it, including restaurant-order management (#151) and delivery progression (#153).
+    See the [M3 decision record](milestone3/REFACTOR_164_STAFF_ACCESS.md).
 - **How Thomas receives identity:** his checkout and order routes declare the matching
   pre-check dependency (which itself depends on `get_current_principal`) and pass the
   `Principal` to his services. Inside the
@@ -219,7 +220,9 @@ Request ──▶ get_current_principal dependency               (identity)
   order reads use `active=False`. #94 calls `require_restaurant_manager`. He never parses
   tokens or reads `sessions.json`. These are the agreed interfaces:
   [`Principal`](../tests/contracts/auth.py), the existing `CustomerAccess`, and a new
-  `StaffAccess.get_staff(id) -> StaffAccount | None`.
+  the M3 `StaffAccess.require(role) -> StaffAccount` and
+  `StaffAccess.require_assigned_restaurant_user(restaurant_id) -> StaffAccount` helpers.
+  Staff lookup itself is performed by `StaffRepository.get_staff(id)`.
 
 ## Errors and precedence
 

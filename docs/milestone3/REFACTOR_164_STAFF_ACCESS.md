@@ -3,7 +3,7 @@
 **Milestone:** M3  
 **Issue:** [#164](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/164)  
 **Owner:** Sreeram Nara. Affected code: restaurant management (M1/M2) and deliveries (#152). Reviewers from those areas were requested on the PR.
-**Affected-owner agreement:** *pending.* Thomas (restaurant workflows, #151/#153) was asked on [PR #182](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/182). Record his answer here, with a link, before merging.
+**Affected-owner agreement:** Thomas (restaurant workflows, #151/#153) confirmed on 2026-12-04 (Pacific time) that he is OK with one shared staff access check across the restaurant and delivery services. [His reply on PR #182](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/182#issuecomment-7432373515).
 
 ## Evidence
 
@@ -34,10 +34,16 @@
 
 - **Characterization:** `tests/test_authorization_matrix.py` (#160, 126 cases) and the existing restaurant management, demo and delivery tests ran before and after the refactor without changes.
 - **New unit tests:** `tests/test_staff_access.py` (8 cases) checks the helper directly: an assigned manager, an unassigned restaurant, wrong roles, a session role that no longer matches the stored account, and a deleted account.
-- **Result:** `python -m pytest -q --ignore=tests/browser` passed 1208 after integrating #179, #181 and `main` with #185 (2026-12-04).
+- **Author-reported result:** `python -m pytest -q --ignore=tests/browser` passed 1208 after integrating #179, #181 and `main` with #185 (2026-12-04); Sreeram also reported 145 passing browser tests. [Author's results](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/182#issuecomment-7427619259).
+- **Integrated evidence:** PR #182 merged at [`4e436ad`](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/4e436ad594541c438210472b0f22dbfdca8fb0a3). The [merge-commit CI](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/47473414373) passed compilation, API/service/contract tests, browser tests and the unchanged-application-data check. The [Docker smoke workflow](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/47473414337) passed. These are hosted results, not a new local test run for this documentation follow-up.
+- **Review and ownership:** [Gwantana's re-review](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/182#pullrequestreview-6198582333) found no further code changes needed; it listed integration and owner-agreement prerequisites, not a formal approval. [Sreeram's walkthrough confirmation](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/182#issuecomment-7396262458) and [Thomas's agreement](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/182#issuecomment-7432373515) record the students' own statements. The follow-up documentation still needs peer review.
 
 ## Remaining limitations
 
 - Customer checks are still spread across `CustomerService.active_customer_for`, `require_history_customer` and the route pre-checks. They behave the same, but they were not merged here, to keep this change focused on staff access.
 - `StaffAccess` rereads `staff.json` on every call. That is fine for the JSON-file scale of this project. The in-process workflow lock does not make the staff read and the later order write one transaction; the [M3 contract](M3_WORKFLOW_CONTRACT.md#json-durability-and-division-of-responsibility) documents this cross-file limit.
-- #151 (PR #185) merged first with its own guard, `RestaurantService.require_assigned_restaurant_user`. That guard now delegates to `StaffAccess`, so order status changes, deliveries and restaurant management share one check. #153 should use it too.
+- #151 ([PR #185](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/185)) merged first with its own guard, `RestaurantService.require_assigned_restaurant_user`. That guard now delegates to `StaffAccess`. #153 ([PR #190](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/190)) is also merged: `DeliveryService.advance_delivery` calls the shared assignment guard under the workflow lock. Restaurant management, order status changes and deliveries therefore use the same staff authorization rule.
+
+## Presentation evidence
+
+Use [PR #182](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/182) for the original change and review, the owner-agreement link above for the team decision, and [`tests/test_staff_access.py`](../../tests/test_staff_access.py) plus [`tests/test_authorization_matrix.py`](../../tests/test_authorization_matrix.py) for verification. The key trade-off is one small service-layer collaborator rather than repeated checks or unnecessary inheritance. No new role, endpoint, or persistence format was introduced.
