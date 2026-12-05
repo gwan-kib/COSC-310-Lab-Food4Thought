@@ -1,5 +1,6 @@
 """Persist Food4Thought order snapshots and find receipts for repeated checkouts.
-Validate the complete store before atomically appending or updating an order.
+Validate the complete store before atomically appending or updating an order, so an order
+and its nested delivery always change together.
 """
 
 import os
@@ -96,6 +97,7 @@ class OrderRepository:
             with NamedTemporaryFile(dir=self.path.parent, prefix=f".{self.path.name}.",
                                     suffix=".tmp", delete=False) as output:
                 temporary_path = Path(output.name)
+                # Order omits an absent delivery, so pre-M3 records are stored exactly as before.
                 output.write(_orders.dump_json(records, indent=2))
                 output.write(b"\n")
             os.replace(temporary_path, self.path)

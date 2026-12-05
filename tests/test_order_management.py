@@ -31,18 +31,31 @@ def seed(m2_store_paths):
     purchase = json.loads(example.read_text(encoding="utf-8"))["checkout_response"]["order"]
 
     def save(order_id="o1", status="placed", **fields):
+        # Picked Up and Delivered orders always carry their matching delivery (#152).
+        stage = {"picked_up": "en_route", "delivered": "delivered"}.get(status)
+        delivery = {"delivery": {"id": f"delivery-{order_id}", "status": stage,
+                                 "driver": {"id": "driver-001", "name": "Sam Patel"}}} if stage else {}
         order = Order.model_validate(purchase | {"id": order_id, "source_cart_id": order_id,
-                                                 "status": status} | fields)
+                                                 "status": status} | delivery | fields)
         OrderRepository().save_order(order)
         return order
 
     return save
 
 
+def receipt_of(order, **changes):
+    """The customer/staff receipt expected for a saved order: the snapshot plus the
+    customer-facing delivery fields, never the stored delivery record (#152)."""
+    record = order.model_dump(mode="json", exclude={"delivery"})
+    delivery = order.delivery
+    return record | {"delivery_status": delivery.status if delivery else None,
+                     "driver_name": delivery.driver.name if delivery and delivery.driver else None} | changes
+
+
 def test_shared_order_view_projects_the_saved_purchase_and_normalizes_legacy(seed):
     legacy = seed()
     receipt = OrderView.of(legacy)
-    assert receipt.model_dump() == legacy.model_dump() | {"status": "pending"}
+    assert receipt.model_dump(mode="json") == receipt_of(legacy, status="pending")
 
 
 def test_restaurant_queue_filters_in_saved_order_and_normalizes_legacy(client, seed, auth_accounts):
@@ -51,7 +64,7 @@ def test_restaurant_queue_filters_in_saved_order_and_normalizes_legacy(client, s
     seed("foreign", restaurant_id="restaurant-002")
     second = seed("done", "delivered", customer_id="customer-002")
     before = auth_accounts.paths["orders"].read_bytes()
-    expected = [first.model_dump(mode="json") | {"status": "pending"}, second.model_dump(mode="json")]
+    expected = [receipt_of(first, status="pending"), receipt_of(second)]
     response = client.get(QUEUE, headers=manager)
     assert (response.status_code, response.json()) == (200, expected)
     for receipt in expected:

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.api.auth import CurrentCustomer, authentication_required
 from app.repositories.customer import CustomerDataError, CustomerRepository
 from app.repositories.order import OrderDataError, OrderRepository
-from app.schemas.order import Order, OrderView
+from app.schemas.order import OrderView
 from app.schemas.restaurant import ErrorResponse
 from app.services.auth import AuthenticationRequiredError
 from app.services.order_details import OrderAccessDeniedError, OrderDetailsService, OrderNotFoundError
@@ -32,14 +32,14 @@ Service = Annotated[OrderDetailsService, Depends(get_order_details_service)]
     404: {"model": ErrorResponse, "description": "Order is missing or belongs to another customer"},
     500: {"model": ErrorResponse, "description": "Authentication, customer or order data is unavailable"},
 })
-def get_order(order_id: str, principal: CurrentCustomer, service: Service) -> Order:
+def get_order(order_id: str, principal: CurrentCustomer, service: Service) -> OrderView:
     """Return the original snapshot, including prices and delivery address.
 
     Active and inactive owners can read it. The identifier is opaque (not UUID-only),
     and knowing another customer's identifier does not grant access.
     """
     try:
-        return service.get_order(principal, order_id)
+        return OrderView.of(service.get_order(principal, order_id))
     except AuthenticationRequiredError:
         raise authentication_required() from None
     except OrderAccessDeniedError:
