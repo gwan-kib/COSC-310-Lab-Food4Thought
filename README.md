@@ -6,7 +6,11 @@ Food4Thought is the COSC 310 team's JSON-backed food-delivery application. Resta
 
 See the [M2 handoff audit and outstanding release gates](docs/milestones/M2.md#m2-submission-readiness-audit-issue-104). Historical M1 decisions remain in the [M1 checkpoint](docs/milestones/M1.md).
 
-## Requirements
+## Docker demo (M3)
+
+To run the packaged frontend and backend without host Python or Node, see [M3 Docker setup](docs/milestone3/DOCKER_SETUP.md). The Docker deployment uses isolated demo data and the shared sign-in page.
+
+## Requirements (local development)
 
 - Python 3.12 (the version used by CI).
 - Git.

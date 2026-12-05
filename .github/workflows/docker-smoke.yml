@@ -1,0 +1,85 @@
+# Build both Food4Thought images and exercise a clean image-only deployment.
+# Browser checks use disposable Compose data and verify persistence after recreation.
+name: Docker smoke
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build images
+        run: |
+          docker build -f docs/milestone3/backend.Dockerfile -t food4thought-backend:m3-dev .
+          docker build -f docs/milestone3/frontend.Dockerfile -t food4thought-frontend:m3-dev .
+      - name: Start from a standalone Compose file
+        run: |
+          mkdir -p "$RUNNER_TEMP/f4t-compose"
+          cp docs/milestone3/compose.yaml "$RUNNER_TEMP/f4t-compose/"
+          cd "$RUNNER_TEMP/f4t-compose"
+          docker compose -p f4t-smoke config
+          docker compose -p f4t-smoke up -d --wait --no-build --pull never
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify base-only pytest collection
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pytest --collect-only -q
+      - name: Install browser verification tools
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Verify three role workflows
+        run: python docs/milestone3/docker_smoke.py
+      - name: Verify backend replacement without restarting frontend
+        run: |
+          cd "$RUNNER_TEMP/f4t-compose"
+          frontend_id=$(docker compose -p f4t-smoke ps -q frontend)
+          frontend_started=$(docker inspect -f '{{.State.StartedAt}}' "$frontend_id")
+          trap 'for round in 1 2 3; do docker rm -f "f4t-smoke-ip-holder-$round" >/dev/null 2>&1 || true; done' EXIT
+          for round in 1 2 3; do
+            backend_id=$(docker compose -p f4t-smoke ps -q backend)
+            old_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "f4t-smoke_default").IPAddress}}' "$backend_id")
+            docker compose -p f4t-smoke rm -sf backend
+            # Keep earlier holders alive so each replacement gets a different address.
+            docker run -d --name "f4t-smoke-ip-holder-$round" --network f4t-smoke_default --entrypoint sleep food4thought-frontend:m3-dev 600
+            docker compose -p f4t-smoke up -d --wait --no-deps --no-build --pull never backend
+            new_backend_id=$(docker compose -p f4t-smoke ps -q backend)
+            new_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "f4t-smoke_default").IPAddress}}' "$new_backend_id")
+            echo "Replacement $round: $old_ip -> $new_ip"
+            test "$new_ip" != "$old_ip"
+            docker compose -p f4t-smoke exec -T frontend nslookup backend 127.0.0.11 || true
+            if ! curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:8080/health; then
+              docker compose -p f4t-smoke logs frontend
+              exit 1
+            fi
+            # Confirm recovery is sustained before replacing the backend again.
+            sleep 6
+            curl --fail --silent --show-error --max-time 3 http://127.0.0.1:8080/health
+            test "$(docker compose -p f4t-smoke ps -q frontend)" = "$frontend_id"
+            test "$(docker inspect -f '{{.State.StartedAt}}' "$frontend_id")" = "$frontend_started"
+          done
+      - name: Recreate containers without resetting data
+        run: |
+          cd "$RUNNER_TEMP/f4t-compose"
+          docker compose -p f4t-smoke down
+          docker compose -p f4t-smoke up -d --wait --no-build --pull never
+      - name: Verify persisted changes
+        run: python docs/milestone3/docker_smoke.py --verify-persistence
+      - name: Collect logs and remove disposable volume
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/f4t-compose/compose.yaml" ]; then
+            cd "$RUNNER_TEMP/f4t-compose"
+            docker compose -p f4t-smoke logs
+            docker compose -p f4t-smoke down -v
+          fi
