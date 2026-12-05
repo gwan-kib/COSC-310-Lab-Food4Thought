@@ -1434,7 +1434,8 @@ its pending-auth and local-only status.
 - Purpose and influence: Thomas approved the scope and requested a PR. Codex authored the implementation, tests and documentation. New checkout saves Pending. Customer responses translate the legacy status while preserving the purchase fields and the stored legacy record.
 - Validation: Four HTTP cases first failed on the old status. A Chromium test then exposed the cart's hidden status badge. Targeted tests verified both fixes. The full local suite with Chromium required passed 1,080 tests with two Playwright cleanup warnings on the final run. Stored terminal examples cover retrieval. The real cancellation, delivery-completion and permanent-deactivation checks belong to #151, #153 and #159.
 - Code and review: [Implementation commit](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/0dfa6f8796f4c185b92f8cf95646b01e7309e215) for [#150](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/150). A separate Codex review checked the changes and identified the fixture and response-model overlap with [PR #179](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/179).
-- Review follow-up: [Sreeram's approval on PR #183](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/183#pullrequestreview-6181112799) records the peer review. Codex resolved the provenance conflict by retaining both #177 entries and the #150 entry. The responsible student's walkthrough remains pending.
+- Review follow-up: [Sreeram's approval on PR #183](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/183#pullrequestreview-6181112799) records the peer review. Codex resolved the provenance conflict by retaining both #177 entries and the #150 entry.
+- Thomas completed the walkthrough on 2026-12-04. He explained that the delivered receipt keeps the original dish name, $26.74 total, and checkout address. A new order for the same two bowls uses the new name, $40 total, and updated address. `replace_order` compares the purchase fields with the saved order and rejects changes to those fields. [Walkthrough on issue #150](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/150#issuecomment-7432316734)
 
 ### Restaurant order management and customer cancellation (#151)
 
@@ -1444,9 +1445,8 @@ its pending-auth and local-only status.
 - AI tool: OpenAI Codex.
 - Purpose and influence: Thomas confirmed the shared `replace_order(order)` signature and authorized the PR. Codex wrote the implementation, tests and documentation against the approved #148 matrix and #150 snapshot model.
 - Validation: The first 25 cases failed against the missing routes and repository method. Independent Codex review identified the shared receipt projection needed for #179 and a timing-dependent inactive-customer error. Both follow-up tests failed before their changes. All 27 focused tests passed, including a real checkout and cancellation with comparison of every purchase field after a fresh repository read. The full Chromium-required suite passed all 1,135 tests.
-- Code and review: [Issue #151](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/151), branch `feature/151-restaurant-orders`. Responsible-student walkthrough and peer review pending.
-
-- Student walkthrough and peer review: pending.
+- Code and review: [Issue #151](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/151), branch `feature/151-restaurant-orders`. [Peer review on PR #185](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/185#pullrequestreview-6196087087).
+- Thomas completed the walkthrough on 2026-12-04. He explained that a customer who still sees Confirmed receives `409 Conflict` if the kitchen has already saved Preparing. The backend reads the saved status under the workflow lock, and cancellation is allowed only while the order is Pending or Confirmed.
 
 ### Entry 104: Delivery creation and driver assignment (#152)
 
@@ -1516,7 +1516,8 @@ its pending-auth and local-only status.
 - Artifacts: `frontend/cart.html`, `frontend/cart.js`, checkout browser, service, repository, API and cancellation-replay tests, README and testing guide.
 - Purpose and influence: Thomas confirmed the address requirement, continued access to Remove and receipt recovery, and the old/new server-total notice. Codex implemented the cart controls and wrote the regression tests. A separate Codex review exercised retries that could still create a purchase, a cart filled by another tab, and an interrupted removal.
 - Validation: Chromium reproduced the checkout and retry failures before their fixes. Isolated API and repository checks exercised failed order saves, conditional cart resets, missing restaurant data and real cancellation followed by checkout replay. The cancelled receipt retained the original purchase fields.
-- Code and review: [Issue #149](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/149), branch `feature/149-checkout-reliability`. Student walkthrough and peer review pending.
+- Code and review: [Issue #149](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/149), branch `feature/149-checkout-reliability`. [Peer review on PR #187](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/187#pullrequestreview-6199362080).
+- Thomas completed the walkthrough on 2026-12-04. He explained that retrying checkout with the original cart ID and revision finds the saved receipt. Adding a drink changes the cart revision, so the reset leaves the newer cart and its drink intact.
 
 ### Entry 116: Run browser tests in their own CI process
 
