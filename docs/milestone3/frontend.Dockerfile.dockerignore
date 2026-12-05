@@ -1,0 +1,7 @@
+# Only static frontend assets and proxy configuration are needed by this image.
+**
+!frontend/
+!frontend/**
+!docs/
+!docs/milestone3/
+!docs/milestone3/nginx.conf

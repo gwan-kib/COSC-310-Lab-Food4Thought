@@ -1518,6 +1518,96 @@ its pending-auth and local-only status.
 - Validation: Chromium reproduced the checkout and retry failures before their fixes. Isolated API and repository checks exercised failed order saves, conditional cart resets, missing restaurant data and real cancellation followed by checkout replay. The cancelled receipt retained the original purchase fields.
 - Code and review: [Issue #149](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/149), branch `feature/149-checkout-reliability`. Student walkthrough and peer review pending.
 
+### Entry 116: Run browser tests in their own CI process
+
+- Student(s): Sreeram Nara (`SreeramNara`).
+- Artifact: the test steps in `.github/workflows/ci.yml` and the CI note in `docs/TESTING.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Stop the intermittent CI hang. With Entry 110's stack dump, `validate` on PR #178 (run 47452560716) showed it: right after the browser tests, the first in-process `TestClient` request in `tests/test_authorization_matrix.py` waited forever in `anyio.from_thread.start_blocking_portal` for its event-loop thread to exit.
+- Influence: Claude split the test step in two. API, service and contract tests run first; the browser tests (which start a live server and Playwright in-process) run in their own pytest process. Each step has a 10-minute limit and keeps the stack-dump options. No test code changed.
+- Validation: both commands pass locally on the same commit. Every local hang-free run already used separate processes. The root cause inside anyio/Playwright is not proven; the split removes the only ordering in which the hang has appeared, and the dump options stay in place to catch any repeat.
+- PR or commit: Branch `ci/separate-browser-process`.
+- Student review status: Sreeram Nara reported on 2026-12-04 that he has read this change and can explain it. This is his own statement, not an agent check.
+
+- Integration follow-up (PR #188, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled the concurrent #149 checkout documentation and provenance with Entry 116 and added copyable POSIX and PowerShell commands for separate-process CI reproduction. Preserved the original CI implementation and Sreeram's recorded student review. Validation: compared both branches' changes and preserved the checkout documentation; fresh integrated CI and requesting-student review pending.
+
+### Entry 111: Two-container Docker deployment (#161)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
+- Artifact: `docs/milestone3/` Dockerfiles, build-context exclusions, Compose/proxy configuration, demo launcher, smoke checker, deployment guide, and setup documentation.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Package the current frontend and backend with repeatable isolated demo data and a same-origin API.
+- Influence: Generated the Docker packaging and browser smoke checker; reused the existing demo provisioning and authentication rather than introducing new business logic.
+- Validation: Inspected the existing routes, demo provisioning, JSON store configuration, browser tests, and frontend form selectors. Docker execution and browser validation are pending; the local agent environment does not have Docker.
+- PR or commit: `bc8b4a3b8a259d287e2d67572b4950463ca5c87b`, branch `feature/161-docker-compose`.
+- Student review status: Pending student walkthrough and peer review.
+
+### Entry 112: Docker deployment review follow-up (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: `docs/milestone3/nginx.conf`, `docker_smoke.py`, `DOCKER_SETUP.md`, and this provenance record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the Docker deployment review feedback.
+- Influence: Serve sign-in at the packaged entry URL, exercise it in the smoke checker, restore a bounded request size, document the release tag requirement, and renumber the earlier entry to avoid known duplicates.
+- Validation: Inspected the review and branch files; runtime verification remains pending in Docker CI. Final provenance numbering must be reconciled when concurrent PRs merge.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
+- Student review status: Pending student walkthrough and peer review.
+
+### Entry 113: Docker review fixes and regression checks (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: Frontend catalog navigation links and legacy restaurant hash handling, `docs/milestone3/nginx.conf`, `docker_smoke.py`, Docker CI workflow, setup guide and this record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Fix the catalog navigation, base-only pytest collection, and backend replacement regressions reported on PR #178.
+- Influence: Applied the explicit catalog links from #177, preserved existing restaurant deep links, renamed the standalone checker, configured Docker DNS resolution and added CI checks for the three regressions. Integrated current main and retained all provenance entries.
+- Validation: Inspected main and the reviewed branch, the review reproductions, the existing browser selectors and Docker configuration. Automated checks on this revision remain pending; no local Docker execution claimed.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
+- Student review status: Pending student walkthrough and peer review.
+
+- Merge reconciliation for PR #178 (Codex, AI-ASSISTED, requested through the reviewer's account): retained the sign-in and legacy-link implementation already merged in PR #177 and kept both branches' provenance entries. Verified the account module matches main and compared both provenance additions. Student walkthrough status remains pending.
+
+### Entry 114: Docker DNS recovery review follow-up (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: `docs/milestone3/nginx.conf`, `.github/workflows/docker-smoke.yml`, `docs/milestone3/DOCKER_SETUP.md` and this record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address intermittent Nginx 502 responses after backend replacement reported in the latest review.
+- Influence: Replaced the shared dynamically resolved upstream with request-time Docker DNS resolution, retained the original API URI and headers, and extended CI to exercise three backend IP changes with sustained recovery and unchanged frontend identity.
+- Validation: Inspected the failed hosted CI log, which showed connections to the retired IP, and reviewed the existing proxy and workflow. Fresh container execution and student walkthrough remain pending.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
+- Student review status: Pending student walkthrough and peer review.
+
+### Entry 115: Docker driver roster and main integration (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: `docs/milestone3/backend.Dockerfile`, `backend.Dockerfile.dockerignore`, `docker_smoke.py`, `DOCKER_SETUP.md`, setup documents and this record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address the latest review by integrating main, preserving provenance, and packaging and verifying the merged driver roster.
+- Influence: Included the immutable roster in the backend image, reused the existing seeded Ready order and manager session to test listing drivers, creating a delivery, assigning a driver and reading the saved assignment after recreation. Retained main's changes and renumbered only the four Docker entries to avoid conflicts.
+- Validation: Inspected main's delivery API, schemas, roster, demo seeding, browser session implementation and both branches' changed paths. Hosted Docker and validate results and responsible-student walkthrough remain pending.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
+- Student review status: Pending student walkthrough and peer review.
+
+### Entry 118: Docker smoke sign-in race and main integration (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: `docs/milestone3/docker_smoke.py`, README and this provenance record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address Sreeram's reported browser navigation race in the Docker smoke check.
+- Influence: Retained the real browser sign-in and HTTP status assertion, waited for staff workspace navigation, and read the role-specific token from session storage rather than the discarded login response body. Integrated main's checkout reliability changes and preserved all provenance records.
+- Validation: Inspected the failed CI report and verified the session keys and staff navigation destinations against the frontend source. Fresh hosted Docker and validate checks and responsible-student walkthrough remain pending. The separate CI process fix is tracked in PR #188.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
+- Student review status: Pending student walkthrough and peer review.
+
+- Integration follow-up (PR #178, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): integrated merged #188, preserving Entry 116 and the Docker deployment records. The earlier Docker smoke and validate runs on `45429a8` passed; #188's separate-process validate also passed. Fresh combined CI and student walkthrough remain pending.
+
 ### Manager menu editor (#169)
 
 - Responsible student: Thomas (`@Tc2006415`), issue owner. Student walkthrough and peer review pending.
