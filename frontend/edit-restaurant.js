@@ -309,8 +309,12 @@ function renderMenuItem(menuItem, readOnly) {
   const availability = document.createElement("span");
   const action = document.createElement("button");
   const edit = document.createElement("button");
+  const remove = document.createElement("button");
   const details = document.createElement("p");
 
+  remove.type = "button";
+  remove.textContent = "Remove";
+  remove.hidden = readOnly;
   edit.type = "button";
   edit.textContent = "Edit";
   edit.hidden = readOnly;
@@ -325,6 +329,7 @@ function renderMenuItem(menuItem, readOnly) {
     menuItem = saved;
     name.textContent = menuItem.name;
     details.textContent = menuItem.description + " · $" + menuItem.price;
+    remove.setAttribute("aria-label", "Remove " + menuItem.name);
     edit.setAttribute("aria-label", "Edit " + menuItem.name);
     showAvailability(availability, menuItem.available);
     const label = menuItem.available ? "Mark unavailable" : "Mark available";
@@ -333,9 +338,15 @@ function renderMenuItem(menuItem, readOnly) {
   }
   render(menuItem);
 
+  function setControlsDisabled(disabled) {
+    edit.disabled = disabled;
+    action.disabled = disabled;
+    remove.disabled = disabled;
+  }
+
   action.addEventListener("click", async () => {
     if (action.disabled || updateAccess()) return;
-    edit.disabled = action.disabled = true;
+    setControlsDisabled(true);
     setStatus(menuFeedback, "Saving availability.", "loading");
     const uncertain = "Could not confirm availability. Reload the menu before trying again.";
     try {
@@ -345,7 +356,7 @@ function renderMenuItem(menuItem, readOnly) {
       if (!response.ok) {
         setStatus(menuFeedback, managementError(response.status, response.body), "error");
         recordDenial(response.status);
-        edit.disabled = action.disabled = false;
+        setControlsDisabled(false);
         return;
       }
       const item = response.body;
@@ -353,7 +364,7 @@ function renderMenuItem(menuItem, readOnly) {
         throw new Error(uncertain);
       }
       render(item);
-      edit.disabled = action.disabled = false;
+      setControlsDisabled(false);
       if (document.activeElement === document.body) action.focus();
       setStatus(menuFeedback, "Availability saved.", "success");
     } catch {
@@ -361,7 +372,30 @@ function renderMenuItem(menuItem, readOnly) {
       setStatus(menuFeedback, uncertain, "error");
     }
   });
-  controls.append(availability, edit, action);
+  remove.addEventListener("click", async () => {
+    if (remove.disabled || updateAccess()) return;
+    const message = "Remove " + menuItem.name + " from the menu? Customers will no longer be able to order it.";
+    if (!window.confirm(message)) return;
+    setControlsDisabled(true);
+    setStatus(menuFeedback, "Removing menu item.", "loading");
+    try {
+      const response = await staffRequest(menuPath + "/items/" + encodeURIComponent(menuItem.id), { method: "DELETE" });
+      if (response.status === 204) {
+        row.remove();
+        addItem.focus();
+        setStatus(menuFeedback, menuItem.name + " removed from the menu.", "success");
+      } else if (!response.ok && response.status < 500) {
+        setStatus(menuFeedback, managementError(response.status, response.body), "error");
+        recordDenial(response.status);
+        setControlsDisabled(false);
+      } else {
+        throw new Error("Unconfirmed removal");
+      }
+    } catch {
+      setStatus(menuFeedback, "Could not confirm removal. Reload the menu before trying again.", "error");
+    }
+  });
+  controls.append(availability, edit, action, remove);
   row.append(name, details, controls);
   return row;
 }

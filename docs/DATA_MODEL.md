@@ -108,6 +108,12 @@ models back over full stored records. Legacy omitted `menu_items` still means an
 empty menu; an omitted menu `available` now reads as true. A successful full-file save materializes that default on legacy items, including unrelated items. An explicit false is preserved.
 Explicit null/invalid values are corruption. Reads never migrate data implicitly.
 
+Removing a menu item stores `active: false` on its existing record. An omitted
+`active` means the item is on the menu. The separate `available` flag controls
+temporary availability. Both flags must be true to order an item. An existing
+cart still resolves a removed line by ID so the customer can see and remove it.
+Order history reads names, quantities and prices from the saved purchase.
+
 Multiple files are not a transaction. The contract's workflow lock serializes
 customer status/address changes, menu changes, cart changes, and checkout in one
 process, acquiring repository locks only inside that boundary. Validate before

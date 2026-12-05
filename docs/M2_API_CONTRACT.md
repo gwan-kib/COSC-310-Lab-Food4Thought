@@ -147,7 +147,7 @@ missing IDs; role denials use 403.
   availability from current restaurant/menu data. Proposed menu `available: bool`
   defaults to `true` for valid legacy items and new requests omitting it. Explicit
   null/nonboolean values are invalid; unavailable items remain stored and visible.
-  This single flag controls orderability; no separate deactivation lifecycle.
+  M2 used this single flag. M3 also checks whether the item is active.
 - Add and quantity PATCH require the selected item to exist under the bound
   restaurant and be available. PATCH returns 409 `Menu item is unavailable`
   for an unavailable target, including a decrease or the same quantity. For an
@@ -155,7 +155,7 @@ missing IDs; role denials use 403.
   saving or advancing the revision. Remove/clear are the recovery operations.
   Viewing an existing unavailable item is allowed: show `available: false` and
   its current price. It still contributes to displayed totals; checkout rejects it.
-  No menu-delete operation is introduced. Missing stored references are storage
+  M3 menu removal retains the underlying item for these lookups. Missing stored references are storage
   inconsistency (500), never silently skipped or priced at zero.
 - Unit prices retain M1's decimal-string input/normalization and inclusive
   `999.00` cap. Views/snapshots use exactly two decimal places. Calculate with

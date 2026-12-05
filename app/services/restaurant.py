@@ -20,6 +20,7 @@ from app.schemas.restaurant import (
     RestaurantCreate,
     RestaurantRecord,
     RestaurantUpdate,
+    StoredMenuItem,
 )
 
 
@@ -77,7 +78,7 @@ class RestaurantService:
         record = self.repository.get_record(restaurant_id)
         if record is None:
             raise RestaurantNotFoundError(restaurant_id)
-        return Menu(restaurant_id=record.id, items=record.menu_items)
+        return Menu(restaurant_id=record.id, items=[item for item in record.menu_items if item.active])
 
     def create_restaurant(self, request: RestaurantCreate) -> Restaurant:
         self.access.require("administrator")
@@ -131,7 +132,7 @@ class RestaurantService:
             while identifier in existing_ids:
                 identifier = str(uuid4())
             created_id = identifier
-            record.menu_items.append(MenuItem(id=identifier, **request.model_dump()))
+            record.menu_items.append(StoredMenuItem(id=identifier, **request.model_dump()))
 
         with workflow_lock:
             manager = self.access.require("restaurant_user")
@@ -142,7 +143,14 @@ class RestaurantService:
     def update_menu_item(
         self, restaurant_id: str, item_id: str, request: MenuItemUpdate
     ) -> MenuItem:
-        changes = request.model_dump(exclude_unset=True)
+        return self._change_menu_item(restaurant_id, item_id, request.model_dump(exclude_unset=True))
+
+    def deactivate_menu_item(self, restaurant_id: str, item_id: str) -> None:
+        self._change_menu_item(restaurant_id, item_id, {"active": False})
+
+    def _change_menu_item(
+        self, restaurant_id: str, item_id: str, changes: dict[str, str | bool]
+    ) -> StoredMenuItem:
 
         def update(records: list[RestaurantRecord]) -> None:
             # Resolve both IDs against current state inside the shared mutation lock.
@@ -151,7 +159,7 @@ class RestaurantService:
                 raise RestaurantNotFoundError(restaurant_id)
             self.access.require_assignment(manager, restaurant_id)
             item = next((i for i in parent.menu_items if i.id == item_id), None)
-            if item is None:
+            if item is None or not item.active:
                 raise MenuItemNotFoundError(item_id)
             for field, value in changes.items():
                 setattr(item, field, value)

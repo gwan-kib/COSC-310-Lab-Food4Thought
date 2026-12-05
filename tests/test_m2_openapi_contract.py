@@ -27,6 +27,7 @@ OPERATIONS = {
     ("patch", "/restaurants/{restaurant_id}/menu/items/{item_id}"): {
         200, 401, 403, 404, 422, 500
     },
+    ("delete", "/restaurants/{restaurant_id}/menu/items/{item_id}"): {204, 401, 403, 404, 500},
     ("post", "/customers"): {201, 409, 422, 500},
     ("post", "/auth/login"): {200, 401, 422, 500},
     ("get", "/auth/session"): {200, 401, 500},
@@ -210,7 +211,9 @@ def test_response_shapes_include_m1_and_m2_models(schema):
 
     for key, statuses in OPERATIONS.items():
         operation = _operation(schema, key)
-        for status in statuses - {200, 201, 422}:
+        if 204 in statuses:
+            assert "content" not in operation["responses"]["204"]
+        for status in statuses - {200, 201, 204, 422}:
             body = _response_schema(operation, status)
             assert body["$ref"] == "#/components/schemas/ErrorResponse", (key, status)
 

@@ -34,6 +34,7 @@ MATRIX = {
     ("post", "/restaurants"): ADMIN,
     ("patch", "/restaurants/{restaurant_id}"): MANAGER,
     ("post", "/restaurants/{restaurant_id}/menu/items"): MANAGER,
+    ("delete", "/restaurants/{restaurant_id}/menu/items/{item_id}"): MANAGER,
     ("patch", "/restaurants/{restaurant_id}/menu/items/{item_id}"): MANAGER,
     ("get", "/customers/me"): CUSTOMER,
     ("patch", "/customers/me"): ACTIVE_CUSTOMER,
@@ -186,6 +187,7 @@ SUCCESS = {
     ("post", "/restaurants"): (None, 201, lambda body: body["name"] == "Audit Cafe"),
     ("patch", "/restaurants/{restaurant_id}"): (None, 200, lambda body: body["description"] == "Audited"),
     ("post", "/restaurants/{restaurant_id}/menu/items"): (None, 201, lambda body: body["name"] == "Audit soup"),
+    ("delete", "/restaurants/{restaurant_id}/menu/items/{item_id}"): (None, 204, lambda body: body == b""),
     ("patch", "/restaurants/{restaurant_id}/menu/items/{item_id}"): (None, 200, lambda body: body["price"] == "12.75"),
     ("get", "/customers/me"): (None, 200, lambda body: body["id"] == "customer-001"),
     ("patch", "/customers/me"): (None, 200, lambda body: body["name"] == "Audited Name"),
@@ -248,8 +250,9 @@ def test_the_allowed_caller_really_succeeds(client, auth_accounts, key):
     response = call(client, key, headers, body=body)
 
     _, status, check = SUCCESS[key]
-    assert response.status_code == status, (key, response.json())
-    assert check(response.json()), (key, response.json())
+    assert response.status_code == status, (key, response.text)
+    result = response.content if status == 204 else response.json()
+    assert check(result), (key, result)
 
 
 @pytest.mark.parametrize("key", PROTECTED)

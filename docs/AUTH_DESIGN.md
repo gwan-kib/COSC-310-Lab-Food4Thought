@@ -144,7 +144,7 @@ an ID the client can change. The only client-supplied IDs are order IDs and rest
 | Own order list / own order detail | 401 | Allow | Allow | 403 | 403 |
 | Another customer's order ID | 401 | 404, same as missing | 404 | 403 | 403 |
 | Create restaurant (`POST /restaurants`) | 401 | 403 | 403 | 403 | Allow |
-| Update restaurant, add/update menu item, change availability | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; missing restaurant 404 | 403 |
+| Update restaurant, add/update/remove menu item, change availability | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; missing restaurant 404 | 403 |
 | M3 reports (`GET /admin/reports/*`, #156) | 401 | 403 | 403 | 403 | Allow, with no restaurant assignment needed |
 | Restaurant order queue, read, change status (#151) | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; an order at another restaurant is 404, same as missing | 403 |
 | Cancel my order (#151) | 401 | Active owner only; inactive 403; another customer's order 404 | 403 | 403 | 403 |

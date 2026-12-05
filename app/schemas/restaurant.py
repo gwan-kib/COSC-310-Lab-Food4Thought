@@ -110,6 +110,11 @@ class MenuItem(MenuItemCreate):
     id: str = Field(min_length=1)
 
 
+class StoredMenuItem(MenuItem):
+    # Write the marker only for removed rows. Legacy and current active rows share a format.
+    active: StrictBool = Field(default=True, exclude_if=lambda active: active)
+
+
 class RestaurantRecord(BaseModel):
     """Complete stored record; legacy records may omit their empty menu."""
 
@@ -120,7 +125,7 @@ class RestaurantRecord(BaseModel):
     name: str = Field(min_length=1)
     cuisine: str = Field(min_length=1)
     description: str = Field(min_length=1)
-    menu_items: list[MenuItem] = Field(default_factory=list)
+    menu_items: list[StoredMenuItem] = Field(default_factory=list)
 
     def as_restaurant(self) -> Restaurant:
         return Restaurant.model_validate(self.model_dump(exclude={"menu_items"}))

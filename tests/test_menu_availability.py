@@ -225,3 +225,19 @@ def test_checkout_waits_for_an_inflight_disable(manager, auth_accounts, monkeypa
             checkout.checkout(principal, request)
         assert toggle.result(timeout=5).status_code == 200
     assert {name: auth_accounts.paths[name].read_bytes() for name in before} == before
+
+
+def test_removed_item_stays_hidden_after_reload_and_stale_edits(manager, isolated_restaurants_path):
+    others = [item for item in manager.get(MENU).json()["items"] if item["id"] != "item-001"]
+    before = isolated_restaurants_path.read_bytes()
+    assert manager.delete(MENU + "/items/item-003").status_code == 404
+    assert isolated_restaurants_path.read_bytes() == before
+    response = manager.delete(ITEM)
+    assert (response.status_code, response.content) == (204, b"")
+    assert manager.get(MENU).json()["items"] == others
+    retained = RestaurantRepository(isolated_restaurants_path).get_record("restaurant-001").menu_items
+    assert any(item.id == "item-001" and item.available for item in retained)
+    after = isolated_restaurants_path.read_bytes()
+    assert manager.patch(ITEM, json={"available": True}).status_code == 404
+    assert manager.delete(ITEM).status_code == 404
+    assert isolated_restaurants_path.read_bytes() == after

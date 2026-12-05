@@ -202,3 +202,21 @@ def test_denied_background_write_locks_open_draft_with_guidance(page, live_serve
     expect(form.get_by_role("button", name="Save item")).to_be_disabled()
     expect(form.get_by_label("Price")).to_have_value("9")
     expect(form.get_by_role("button", name="Close")).to_be_enabled()
+
+
+def test_manager_removes_item_from_editor_and_customer_menu(page, live_server, auth_accounts):
+    sign_in(page, live_server, auth_accounts.accounts["restaurant_user"], staff=True)
+    row = page.locator("#management-menu li").filter(has_text="Vegetable bowl")
+    row.get_by_role("button", name="Mark unavailable for Vegetable bowl").click()
+    expect(row.get_by_role("button", name="Mark available for Vegetable bowl")).to_be_visible()
+    page.on("dialog", lambda dialog: dialog.accept())
+    remove = row.get_by_role("button", name="Remove Vegetable bowl", exact=True)
+    expect(remove).to_be_visible()
+    remove.click()
+    expect(row).to_have_count(0)
+    page.reload()
+    expect(page.get_by_role("button", name="Edit Chicken udon")).to_be_visible()
+    expect(row).to_have_count(0)
+    page.goto(live_server + MENU)
+    expect(page.locator("#menu-list")).to_contain_text("Chicken udon")
+    expect(page.locator("#menu-list")).not_to_contain_text("Vegetable bowl")
