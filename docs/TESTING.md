@@ -10,7 +10,7 @@ The test-first cycle below is a team convention; the supplied M0 specification r
 
 ## Current setup and commands
 
-Follow the [README setup](../README.md#setup) and [first-time setup](FIRST_TIME_SETUP.md#6-verify-the-test-suite). CI installs `requirements.txt` and `requirements-dev.txt` plus Playwright's Chromium on Python 3.12, runs `python -m compileall app` and `python -m pytest` with `REQUIRE_BROWSER_TESTS=1`, then rejects tracked changes, untracked files and ignored files under `data/` (even if pytest fails). If any single test runs longer than 120 seconds, CI prints every thread's stack and stops pytest (`faulthandler_timeout`), and the test step is cancelled after 15 minutes, so an intermittent hang fails quickly with a clue instead of running for six hours. Browser tests in `tests/browser/` skip locally if Playwright or Chromium is unavailable and fail instead when `REQUIRE_BROWSER_TESTS=1`. CI installs Chromium with `python -m playwright install --with-deps chromium`; local setup uses `python -m playwright install chromium`. On Linux, if browser launch reports missing system libraries, use the CI installation command where supported. Run the suite from the repository root in its virtual environment:
+Follow the [README setup](../README.md#setup) and [first-time setup](FIRST_TIME_SETUP.md#6-verify-the-test-suite). CI installs `requirements.txt` and `requirements-dev.txt` plus Playwright's Chromium on Python 3.12, runs `python -m compileall app`, then `python -m pytest --ignore=tests/browser` and, in a separate process, `python -m pytest tests/browser` with `REQUIRE_BROWSER_TESTS=1`, then rejects tracked changes, untracked files and ignored files under `data/` (even if pytest fails). If any single test runs longer than 120 seconds, CI prints every thread's stack and stops pytest (`faulthandler_timeout`), and each test step is cancelled after 10 minutes, so an intermittent hang fails quickly with a clue instead of running for six hours. The browser tests run in their own process because the one hang captured so far (an in-process `TestClient` waiting for its event-loop thread) happened only after them in the same process. Browser tests in `tests/browser/` skip locally if Playwright or Chromium is unavailable and fail instead when `REQUIRE_BROWSER_TESTS=1`. CI installs Chromium with `python -m playwright install --with-deps chromium`; local setup uses `python -m playwright install chromium`. On Linux, if browser launch reports missing system libraries, use the CI installation command where supported. Run the suite from the repository root in its virtual environment:
 
 ```sh
 python -m pytest
@@ -26,6 +26,20 @@ Remove-Item Env:REQUIRE_BROWSER_TESTS
 
 ```sh
 REQUIRE_BROWSER_TESTS=1 python -m pytest
+```
+
+To reproduce CI's process isolation locally (with Chromium installed):
+
+```sh
+python -m pytest --ignore=tests/browser -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true
+REQUIRE_BROWSER_TESTS=1 python -m pytest tests/browser -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true
+```
+
+```powershell
+python -m pytest --ignore=tests/browser -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true
+$env:REQUIRE_BROWSER_TESTS = '1'
+python -m pytest tests/browser -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true
+Remove-Item Env:REQUIRE_BROWSER_TESTS
 ```
 
 The fixtures also accept `PLAYWRIGHT_CHROMIUM_EXECUTABLE` as an optional executable-path override; it is not needed for the normal Playwright install.
@@ -46,7 +60,7 @@ The create-restaurant browser tests in `tests/browser/test_create_restaurant_bro
 
 The Edit restaurant browser tests in `tests/browser/test_edit_restaurant_browser.py` cover navigation from the selected restaurant, prefilled fields, partial PATCH persistence without changing IDs or menu items, no-op edits, validation corrections, missing restaurants, load/save errors, stalled PATCH requests without automatic retries, malformed successful responses, browser-normalized multiline/CRLF values that must not trigger edits to untouched fields, backend-normalized Unicode whitespace on successful writes, and narrow-screen safe rendering. They reuse the same isolated server and data fixtures. Run the focused checks with `python -m pytest -q tests/browser/test_edit_restaurant_browser.py`, or run them with all other tests under required-browser mode.
 
-The [cart/checkout browser tests](../tests/browser/test_cart_checkout_browser.py) exercise real sign-in and menu/cart interactions, backend persistence of cart updates and checkout receipts, unavailable-item rejection, inactive-customer denial, and a lost checkout response without a duplicate POST. They also mock the cart contract to check request payloads and bearer headers. Every browser case inherits disposable paths for all six stores and the committed-data guard. Run `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser/test_cart_checkout_browser.py` with Chromium installed.
+The [cart/checkout browser tests](../tests/browser/test_cart_checkout_browser.py) exercise real sign-in, cart updates, receipt recovery and inactive-customer denial using six disposable stores. They check that a known unavailable line disables checkout, a later availability change is rejected by the server, and a price-only refresh shows the old and new totals. Profile-read failures block a new order while customers can still remove items or finish a saved order's reset. Run `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser/test_cart_checkout_browser.py` with Chromium installed.
 
 The staff sign-in browser suite covers read-only public availability, the assigned manager's two availability actions, read-only controls for known restrictions, and feedback after the backend denies an unassigned manager. Run `python -m pytest -q tests/browser/test_staff_sign_in_browser.py` with required Chromium to verify those paths.
 

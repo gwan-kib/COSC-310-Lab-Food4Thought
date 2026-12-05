@@ -1,0 +1,16 @@
+# Include only the application, dependencies, public restaurant fixture, driver roster and launcher.
+# Exclude local accounts, passwords, sessions, virtual environments and Git history.
+**
+!requirements.txt
+!app/
+!app/**
+!frontend/
+!frontend/**
+!data/
+!data/restaurants.json
+!data/drivers.json
+!docs/
+!docs/milestone3/
+!docs/milestone3/docker_demo.py
+**/__pycache__
+**/*.pyc

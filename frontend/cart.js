@@ -22,8 +22,12 @@ const checkButton = el("check-order");
 const retryButton = el("retry-checkout");
 
 let cart = null;
+let lastQuote = null;
+let addressReady = false;
+let refreshNumber = 0;
 let busy = false;
 let attempt = readAttempt();
+let retryAction = null;
 
 function readAttempt() {
   try {
@@ -43,6 +47,7 @@ function saveAttempt(value) {
 
 function clearAttempt() {
   attempt = null;
+  retryAction = null;
   sessionStorage.removeItem(ATTEMPT_KEY);
   recoveryPanel.hidden = true;
 }
@@ -64,14 +69,15 @@ function validOrder(value) {
 }
 
 function updateControls() {
-  const disabled = busy || Boolean(attempt);
+  const canPurchase = addressReady && cart?.items.length > 0 && cart.items.every(line => line.available);
+  const editsDisabled = busy || (Boolean(attempt) && retryAction !== "purchase");
   refreshButton.disabled = busy;
-  createButton.disabled = disabled;
-  clearButton.disabled = disabled || !cart || cart.items.length === 0;
-  checkoutButton.disabled = disabled || !cart || cart.items.length === 0;
-  for (const button of cartItems.querySelectorAll("button, input")) button.disabled = disabled;
+  createButton.disabled = busy || Boolean(attempt);
+  clearButton.disabled = editsDisabled || !cart || cart.items.length === 0;
+  checkoutButton.disabled = busy || Boolean(attempt) || !canPurchase;
+  for (const button of cartItems.querySelectorAll("button, input")) button.disabled = editsDisabled;
   checkButton.disabled = busy;
-  retryButton.disabled = busy;
+  retryButton.disabled = busy || !retryAction || (retryAction === "purchase" && !canPurchase);
 }
 
 function setBusy(value) {
@@ -101,21 +107,29 @@ function renderOrder(order) {
   }
 }
 
-function showRecovery(text, canRetry = false, retryLabel = "Retry original checkout") {
+function showRecovery(text, action = null) {
+  retryAction = action;
   recoveryPanel.hidden = false;
   setStatus(recoveryStatus, text, "warning");
-  retryButton.hidden = !canRetry;
-  retryButton.replaceChildren(icon("replay"), retryLabel);
+  retryButton.hidden = !action;
+  retryButton.replaceChildren(icon("replay"), action === "reset" ? "Complete cart reset" : "Retry original checkout");
   updateControls();
 }
 
-function renderCart(view) {
+function renderCart(view, compareTotal = false) {
   cart = view;
   cartContent.hidden = false;
   createButton.hidden = true;
   cartItems.replaceChildren();
   el("cart-subtotal").textContent = `$${view.subtotal}`;
   el("cart-total").textContent = `$${view.total}`;
+  const changed = compareTotal && lastQuote?.id === view.id && lastQuote.customerId === view.customer_id &&
+    lastQuote.total !== view.total;
+  el("total-change").hidden = !changed;
+  el("total-change").textContent = changed ? `Total changed from $${lastQuote.total} to $${view.total}.` : "";
+  // Keep the last displayed amount for comparison even if the next cart read fails.
+  lastQuote = { id: view.id, customerId: view.customer_id, total: view.total };
+  el("delivery-destination").hidden = view.items.length === 0;
   for (const line of view.items) {
       const item = document.createElement("li");
       const details = document.createElement("div");
@@ -172,8 +186,29 @@ function renderCart(view) {
   updateControls();
 }
 
-async function refreshCart({ reconcile = true } = {}) {
+async function loadDeliveryAddress(customerId, refresh) {
+  const token = customerToken();
+  let address = "";
+  try {
+    const profile = await customerRequest("/customers/me");
+    if (profile.ok && profile.body?.id === customerId && typeof profile.body.delivery_address === "string") {
+      address = profile.body.delivery_address.trim();
+    }
+  } catch {
+    // The cart and any saved receipt remain usable during a profile outage.
+  }
+  if (refresh !== refreshNumber || cart?.customer_id !== customerId || customerToken() !== token) return;
+  addressReady = Boolean(address);
+  el("delivery-address").textContent = address || "Could not load the delivery address. Refresh cart to try again.";
+  updateControls();
+}
+
+async function refreshCart({ reconcile = true, compareTotal = true } = {}) {
+  const refresh = ++refreshNumber;
+  addressReady = false;
+  el("delivery-address").textContent = "";
   if (!customerToken()) {
+    lastQuote = null;
     cart = null;
     cartContent.hidden = true;
     createButton.hidden = true;
@@ -190,6 +225,7 @@ async function refreshCart({ reconcile = true } = {}) {
   try {
     const response = await customerRequest("/customers/me/cart");
     if (response.status === 404) {
+      lastQuote = null;
       // An attempt belongs to the customer who made it. A new account may have
       // no cart, so check identity before preserving an earlier tab's attempt.
       if (attempt) {
@@ -209,8 +245,12 @@ async function refreshCart({ reconcile = true } = {}) {
       // available through order history when this cart endpoint is broken.
     } else if (validCart(response.body)) {
       if (attempt && attempt.customer_id !== response.body.customer_id) clearAttempt();
-      renderCart(response.body);
+      renderCart(response.body, compareTotal);
       const hasItems = response.body.items.length > 0;
+      if (hasItems) {
+        el("delivery-address").textContent = "Loading delivery address…";
+        void loadDeliveryAddress(response.body.customer_id, refresh);
+      }
       setStatus(cartStatus, hasItems ? "Cart loaded with current menu prices." : "Your cart is empty.",
         hasItems ? "" : "empty");
       if (!attempt && response.body.checkout_order_id) {
@@ -249,8 +289,7 @@ async function checkOrderStatus() {
     if (saved) {
       renderOrder(saved);
       if (cart && cart.id === attempt.cart_id && cart.revision === attempt.cart_revision) {
-        showRecovery("Found a saved order. The original cart still needs checkout recovery.",
-          true, "Complete cart reset");
+        showRecovery("Found a saved order. The original cart still needs checkout recovery.", "reset");
       } else if (cart) {
         clearAttempt();
         // A saved receipt is authoritative even when its response was lost.
@@ -267,7 +306,7 @@ async function checkOrderStatus() {
       clearAttempt();
       showRecovery("Your cart changed. Review the current items and total before placing an order.");
     } else {
-      showRecovery("No saved order was found for this attempt. Recheck the status or explicitly retry the same cart revision; it cannot create a second order for that revision.", true);
+      showRecovery("No saved order was found. Review the cart and delivery address before retrying.", "purchase");
     }
   } catch {
     showRecovery("Could not check saved orders. No checkout was retried; check your connection and try again.");
@@ -277,7 +316,7 @@ async function checkOrderStatus() {
 }
 
 async function mutateCart(method, path, payload, success) {
-  if (busy || attempt) return;
+  if (busy || (attempt && retryAction !== "purchase")) return;
   setBusy(true);
   message(cartError, "");
   setStatus(cartStatus, "Saving cart…", "loading");
@@ -295,6 +334,7 @@ async function mutateCart(method, path, payload, success) {
     }
     if (!validCart(response.body)) {
       message(cartError, "Could not confirm the cart update. Refresh before trying again.");
+      cart = null;
       cartContent.hidden = true;
       return;
     }
@@ -302,10 +342,13 @@ async function mutateCart(method, path, payload, success) {
     setStatus(cartStatus, success, "success");
   } catch {
     message(cartError, "Could not confirm the cart update. Refresh before trying again; do not repeat an unconfirmed change.");
+    cart = null;
     cartContent.hidden = true;
+    return;
   } finally {
     setBusy(false);
   }
+  if (attempt) await checkOrderStatus();
 }
 
 async function createCart() {
@@ -321,6 +364,11 @@ async function createCart() {
     }
     if (!validCart(response.body)) {
       message(cartError, "Could not confirm cart creation. Refresh to check it.");
+      return;
+    }
+    // Another tab may have filled this cart since the initial 404.
+    if (response.body.items.length) {
+      await refreshCart();
       return;
     }
     renderCart(response.body);
@@ -350,11 +398,11 @@ async function doCheckout() {
       renderOrder(response.body.order);
       setStatus(cartStatus, "Your saved order was confirmed.", "success");
       if (response.body.cart_reset_pending) {
-        showRecovery("Order saved. The cart reset is pending; use Complete cart reset to replay this same purchase.", true, "Complete cart reset");
+        showRecovery("Order saved. Use Complete cart reset to finish resetting the purchased revision.", "reset");
       } else {
         clearAttempt();
         // Keep the saved receipt visible while fetching the newly reset cart.
-        await refreshCart({ reconcile: false });
+        await refreshCart({ reconcile: false, compareTotal: false });
         setStatus(cartStatus, "Your saved order was confirmed.", "success");
       }
       return;
@@ -396,10 +444,12 @@ refreshButton.addEventListener("click", () => void refreshCart());
 clearButton.addEventListener("click", () =>
   void mutateCart("DELETE", "/customers/me/cart/items", undefined, "Cart cleared."));
 checkoutButton.addEventListener("click", () => {
-  if (busy || attempt || !cart || cart.items.length === 0) return;
+  if (checkoutButton.disabled) return;
   saveAttempt({ customer_id: cart.customer_id, cart_id: cart.id, cart_revision: cart.revision });
   void doCheckout();
 });
 checkButton.addEventListener("click", () => void refreshCart({ reconcile: true }));
-retryButton.addEventListener("click", () => void doCheckout());
+retryButton.addEventListener("click", () => {
+  if (!retryButton.disabled) void doCheckout();
+});
 void refreshCart();

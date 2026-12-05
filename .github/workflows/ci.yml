@@ -31,14 +31,20 @@ jobs:
         run: |
           python -m pip install -r requirements-dev.txt
           python -m playwright install --with-deps chromium
-      - name: Run tests
-        # The suite takes about two minutes. Some runs have hung silently for hours just
-        # after the browser tests, so stop early and print where every thread was stuck.
-        timeout-minutes: 15
+      # The stack dump from run 47452560716 (PR #178) showed the hang: the first in-process
+      # TestClient request after the browser tests waited forever for its event-loop thread
+      # to exit. Browser tests start a live server and Playwright in the same process, so
+      # they now run in a pytest process of their own.
+      - name: Run API, service and contract tests
+        timeout-minutes: 10
+        run: python -m pytest --ignore=tests/browser -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true
+      - name: Run browser tests
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
         env:
           # Fail, rather than skip, if the browser tests cannot run.
           REQUIRE_BROWSER_TESTS: "1"
-        run: python -m pytest -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true
+        run: python -m pytest tests/browser -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true
       - name: Confirm tests left application data unchanged
         if: ${{ !cancelled() }}
         run: |
