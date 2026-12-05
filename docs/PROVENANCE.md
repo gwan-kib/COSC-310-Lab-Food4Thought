@@ -1623,3 +1623,18 @@ its pending-auth and local-only status.
 - Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
 
 - Merge integration (PR #182, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled concurrent additions to `docs/PROVENANCE.md` using current main as the baseline, retaining all existing records and Entry 107. Compared both branches' changed paths and retained the seven other refactor files unchanged. Fresh integrated CI and requesting-student review pending. Affected-owner agreement remains pending.
+
+### Entry 117: Cancel Order on My Orders (#154)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #154.
+- Artifact: the cancel controls in `frontend/orders.js`, `frontend/orders.html` and `frontend/styles.css`, the README feature line, and `tests/browser/test_cancel_order_browser.py`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Finish #154's remaining work after #185 (#151) merged. An active customer cancels their own Pending or Confirmed order from the Active list or the receipt.
+- Influence: Claude added a two-step control (**Cancel order**, then **Yes, cancel order** or **Keep order**) that calls `PATCH /customers/me/orders/{id}/status`. After success or any error, the list and receipt are refreshed from the backend. A 409 (for example, staff already started preparing) shows a clear message with the latest status. Controls appear only for an active customer, read from `/customers/me`, and only for Pending, legacy Placed or Confirmed orders. The backend still enforces every rule.
+- Review follow-up (PR #186, Gwan and Thomas): Claude tracked in-flight cancellations by order ID so the list, receipt and a refresh can never send a second PATCH; kept reload failures in their own status lines and gave cancellation results a separate `#cancel-status` line that never claims a reload that failed; reported an unreadable `/customers/me` as "couldn't check" (with Refresh orders to retry) instead of treating it as inactive; and corrected the page's header comment.
+- Validation: `tests/browser/test_cancel_order_browser.py` (11 cases) covers Pending, legacy Placed and Confirmed from the list; which orders offer the control (Out for delivery excluded); receipt cancel and **Keep order**; a 409 after the assigned restaurant user moves the order to Preparing through the real staff API, with both views updating; one PATCH while a receipt request is in flight and a refresh happens; a successful cancel followed by a 503 receipt reload; a 503 profile read; inactive customers; and deactivation after the controls were shown (backend 403). Full suite: 1210 API/service tests and 165 browser tests pass with `REQUIRE_BROWSER_TESTS=1`.
+- PR or commit: Branch `feature/154-cancel-order`.
+- Student review status: Sreeram Nara reported on 2026-12-04 that he has read this code, including the #186 review follow-up, and can explain it. This is his own statement, not an agent check.
+
+- Review follow-up and merge integration (PR #186, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): added a generation guard to ignore stale customer-profile responses, invalidated pending profile reads on sign-out, and added a browser regression that releases an old active response after a newer inactive response. Integrated current main, preserving all concurrent provenance records and Docker/CI/staff-access changes. Validation: static source and merge-path inspection; fresh integrated CI and requesting-student walkthrough pending.
