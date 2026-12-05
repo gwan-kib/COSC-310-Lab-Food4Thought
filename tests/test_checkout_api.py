@@ -42,6 +42,23 @@ def store_bytes(paths):
     return {name: path.read_bytes() for name, path in paths.items()}
 
 
+def test_missing_restaurant_blocks_new_purchase_but_owned_receipt_still_replays(
+        client, attempt, m2_store_paths):
+    purchase = client.post(CHECKOUT, json=attempt)
+    assert purchase.status_code == 201
+    added = client.post(f"{CART}/items", json=ITEM)
+    assert added.status_code == 200
+    next_attempt = {"cart_id": added.json()["id"], "cart_revision": added.json()["revision"]}
+    m2_store_paths["restaurants"].write_text("[]", encoding="utf-8")
+    before = store_bytes(m2_store_paths)
+
+    rejected = client.post(CHECKOUT, json=next_attempt)
+    assert (rejected.status_code, rejected.json()) == (500, {"detail": "Checkout data is unavailable"})
+    replay = client.post(CHECKOUT, json=attempt)
+    assert (replay.status_code, replay.json()) == (200, purchase.json())
+    assert store_bytes(m2_store_paths) == before
+
+
 def test_checkout_prices_current_menu_and_replays_saved_snapshot_after_restart(
         client, attempt, auth_accounts):
     manager = auth_accounts.headers("restaurant_user")

@@ -31,6 +31,18 @@ def add_bowl(page, live_server):
     expect(page.locator("#menu-status")).to_contain_text("Added Vegetable bowl")
 
 
+def update_bowl(page, live_server, auth_accounts, changes):
+    manager = auth_accounts.accounts["restaurant_user"]
+    login = page.request.post(f"{live_server}/auth/login", data={
+        "email": manager.record.email, "password": manager.password,
+    })
+    assert login.status == 200
+    updated = page.request.patch(f"{live_server}/restaurants/restaurant-001/menu/items/item-001",
+                                 headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+                                 data=changes)
+    assert updated.status == 200
+
+
 def test_mocked_menu_add_sends_authenticated_contract_requests(page, live_server):
     calls = []
     cart = {"id": "cart-1", "customer_id": "customer-001", "revision": 1,
@@ -89,6 +101,7 @@ def test_real_checkout_persists_order_and_clears_cart(page, live_server, auth_ac
     add_bowl(page, live_server)
     page.goto(f"{live_server}/app/cart.html")
     expect(page.locator("#checkout-button")).to_be_enabled()
+    expect(page.get_by_text(account.record.delivery_address, exact=True)).to_be_visible()
     with page.expect_response("**/customers/me/checkout") as response:
         page.locator("#checkout-button").click()
     assert response.value.status == 201
@@ -112,27 +125,166 @@ def test_real_checkout_persists_order_and_clears_cart(page, live_server, auth_ac
     assert page.page_errors == []
 
 
-def test_checkout_rejection_preserves_cart_and_unavailable_item_can_be_removed(
-    page, live_server, auth_accounts, m2_store_paths
+@pytest.mark.parametrize("available_at_load", [False, True])
+def test_unavailable_item_blocks_checkout_and_can_be_removed(
+    page, live_server, auth_accounts, m2_store_paths, available_at_load
 ):
     sign_in_customer(page, live_server, auth_accounts)
     add_bowl(page, live_server)
-    restaurants = json.loads(m2_store_paths["restaurants"].read_text())
-    restaurants[0]["menu_items"][0]["available"] = False
-    m2_store_paths["restaurants"].write_text(json.dumps(restaurants), encoding="utf-8")
-
-    page.goto(f"{live_server}/app/cart.html")
-    expect(page.locator("#cart-items")).to_contain_text("Unavailable")
-    with page.expect_response("**/customers/me/checkout") as response:
-        page.locator("#checkout-button").click()
-    assert response.value.status == 409
-    expect(page.locator("#cart-error")).to_contain_text("Menu item is unavailable")
+    checkout = page.get_by_role("button", name="Place order")
+    if available_at_load:
+        page.goto(f"{live_server}/app/cart.html")
+        expect(checkout).to_be_enabled()
+    update_bowl(page, live_server, auth_accounts, {"available": False})
+    if available_at_load:
+        with page.expect_response("**/customers/me/checkout") as response:
+            checkout.click()
+        assert response.value.status == 409
+        expect(page.locator("#cart-error")).to_contain_text("Menu item is unavailable")
+        page.get_by_role("button", name="Refresh cart").click()
+    else:
+        page.goto(f"{live_server}/app/cart.html")
+    expect(page.locator("#cart-items")).to_contain_text("remove this item")
+    expect(checkout).to_be_disabled()
     expect(page.locator("#cart-items li")).to_have_count(1)
     assert len(json.loads(m2_store_paths["carts"].read_text())[0]["items"]) == 1
     assert json.loads(m2_store_paths["orders"].read_text()) == []
     page.get_by_role("button", name="Remove Vegetable bowl").click()
     expect(page.locator("#cart-total")).to_have_text("$0.00")
     assert page.page_errors == []
+
+
+def test_profile_failure_blocks_only_new_checkout_and_refresh_restores_address(
+        page, live_server, auth_accounts):
+    account = sign_in_customer(page, live_server, auth_accounts)
+    add_bowl(page, live_server)
+    page.goto(f"{live_server}/app/cart.html")
+    checkout = page.get_by_role("button", name="Place order")
+    expect(checkout).to_be_enabled()
+    held = []
+    page.route("**/customers/me", lambda route: held.append(route))
+    with page.expect_request("**/customers/me"):
+        page.get_by_role("button", name="Refresh cart").click()
+    expect(page.get_by_text("Loading delivery address…")).to_be_visible()
+    expect(checkout).to_be_disabled()
+    expect(page.get_by_role("button", name="Remove Vegetable bowl")).to_be_enabled()
+    held[0].fulfill(status=503, json={})
+    expect(page.get_by_text("Could not load the delivery address", exact=False)).to_be_visible()
+    expect(page.get_by_text(account.record.delivery_address, exact=True)).to_have_count(0)
+    expect(checkout).to_be_disabled()
+    expect(page.get_by_role("button", name="Remove Vegetable bowl")).to_be_enabled()
+    page.unroute("**/customers/me")
+    page.get_by_role("button", name="Refresh cart").click()
+    expect(page.get_by_text(account.record.delivery_address, exact=True)).to_be_visible()
+    expect(checkout).to_be_enabled()
+
+
+@pytest.mark.parametrize("interrupted_refresh", [False, True])
+def test_price_only_refresh_shows_previous_and_current_server_totals(
+        page, live_server, auth_accounts, interrupted_refresh):
+    sign_in_customer(page, live_server, auth_accounts)
+    add_bowl(page, live_server)
+    page.goto(f"{live_server}/app/cart.html")
+    expect(page.locator("#cart-total")).to_have_text("$12.50")
+    update_bowl(page, live_server, auth_accounts, {"price": "13.75"})
+    refresh = page.get_by_role("button", name="Refresh cart")
+    if interrupted_refresh:
+        page.route("**/customers/me/cart", lambda route: route.fulfill(status=503, json={}), times=1)
+        refresh.click()
+        expect(page.locator("#cart-error")).to_contain_text("503")
+    refresh.click()
+    notice = page.get_by_text("Total changed from $12.50 to $13.75.")
+    expect(notice).to_be_visible()
+    expect(page.locator("#cart-total")).to_have_text("$13.75")
+    refresh.click()
+    expect(page.get_by_role("button", name="Place order")).to_be_enabled()
+    expect(notice).to_be_hidden()
+
+
+def test_saved_receipt_can_finish_reset_while_address_is_unavailable(
+        page, live_server, auth_accounts, m2_store_paths, monkeypatch):
+    sign_in_customer(page, live_server, auth_accounts)
+    add_bowl(page, live_server)
+    token = page.evaluate("sessionStorage.getItem('food4thought.customer.token')")
+    headers = {"Authorization": f"Bearer {token}"}
+    cart = page.request.get(f"{live_server}/customers/me/cart", headers=headers).json()
+    attempt = {"cart_id": cart["id"], "cart_revision": cart["revision"]}
+    replace = os.replace
+
+    def fail_cart_reset(source, destination):
+        if destination == m2_store_paths["carts"]:
+            raise OSError("simulated cart reset failure")
+        return replace(source, destination)
+
+    with monkeypatch.context() as failure:
+        failure.setattr(os, "replace", fail_cart_reset)
+        saved = page.request.post(f"{live_server}/customers/me/checkout", headers=headers, data=attempt)
+    assert saved.status == 201 and saved.json()["cart_reset_pending"] is True
+    page.route("**/customers/me", lambda route: route.fulfill(status=503, json={}))
+    page.goto(f"{live_server}/app/cart.html")
+    expect(page.locator("#order-id")).to_have_text(saved.json()["order"]["id"])
+    with page.expect_response("**/customers/me/checkout") as replay:
+        page.get_by_role("button", name="Complete cart reset").click()
+    assert replay.value.status == 200
+    assert replay.value.json() == {**saved.json(), "cart_reset_pending": False}
+    expect(page.locator("#cart-total")).to_have_text("$0.00")
+    assert len(json.loads(m2_store_paths["orders"].read_bytes())) == 1
+
+
+@pytest.mark.parametrize("blocker", ["address", "unavailable", "uncertain_edit"])
+def test_retry_without_saved_receipt_checks_purchase_conditions(
+        page, live_server, auth_accounts, m2_store_paths, blocker):
+    sign_in_customer(page, live_server, auth_accounts)
+    add_bowl(page, live_server)
+    page.goto(f"{live_server}/app/cart.html")
+    place = page.get_by_role("button", name="Place order")
+    expect(place).to_be_enabled()
+    if blocker == "address":
+        page.route("**/customers/me", lambda route: route.fulfill(status=503, json={}))
+    elif blocker == "unavailable":
+        update_bowl(page, live_server, auth_accounts, {"available": False})
+    page.route("**/customers/me/checkout", lambda route: route.fulfill(status=500, json={}), times=1)
+    place.click()
+    retry = page.get_by_role("button", name="Retry original checkout")
+    expect(retry).to_be_visible()
+    remove = page.get_by_role("button", name="Remove Vegetable bowl")
+    expect(remove).to_be_enabled()
+    if blocker == "uncertain_edit":
+        expect(retry).to_be_enabled()
+        page.route("**/customers/me/cart/items/item-001", lambda route: route.abort(), times=1)
+        remove.click()
+        expect(page.locator("#cart-error")).to_contain_text("Could not confirm the cart update")
+    expect(retry).to_be_disabled()
+    assert json.loads(m2_store_paths["orders"].read_bytes()) == []
+    if blocker != "unavailable":
+        page.unroute("**/customers/me")
+        page.get_by_role("button", name="Refresh cart").click()
+        with page.expect_response("**/customers/me/checkout") as purchase:
+            retry.click()
+        assert purchase.value.status == 201
+    else:
+        remove.click()
+        expect(page.locator("#cart-total")).to_have_text("$0.00")
+        expect(retry).to_be_hidden()
+        assert json.loads(m2_store_paths["orders"].read_bytes()) == []
+
+
+def test_create_finds_cart_filled_in_another_tab_and_loads_its_address(page, live_server, auth_accounts):
+    account = sign_in_customer(page, live_server, auth_accounts)
+    page.goto(f"{live_server}/app/cart.html")
+    create = page.get_by_role("button", name="Create cart")
+    expect(create).to_be_visible()
+    token = page.evaluate("sessionStorage.getItem('food4thought.customer.token')")
+    headers = {"Authorization": f"Bearer {token}"}
+    url = f"{live_server}/customers/me/cart"
+    assert page.request.put(url, headers=headers).status == 201
+    assert page.request.post(f"{url}/items", headers=headers, data={
+        "restaurant_id": "restaurant-001", "item_id": "item-001", "quantity": 1,
+    }).status == 200
+    create.click()
+    expect(page.locator("#cart-total")).to_have_text("$12.50")
+    expect(page.get_by_text(account.record.delivery_address, exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Place order")).to_be_enabled()
 
 
 def test_lost_checkout_response_checks_receipt_without_second_post(
