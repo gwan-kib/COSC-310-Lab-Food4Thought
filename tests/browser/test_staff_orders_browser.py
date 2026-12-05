@@ -299,3 +299,55 @@ def test_keyboard_focus_remains_on_changed_order(page, live_server, auth_account
     expect(page.locator("#staff-past-orders").locator('[data-order-id="finish"] h3')).to_be_focused()
     assert stored(m2_store_paths, "finish")["status"] == "delivered"
     assert page.page_errors == []
+
+
+@pytest.mark.parametrize("starting_status,first_action,first_status,next_action,next_status", [
+    ("ready", "Mark picked up", "picked_up", "Mark delivered", "delivered"),
+    ("pending", "Confirm order", "confirmed", "Start preparing", "preparing"),
+])
+def test_held_enter_requires_release_before_next_fulfillment_action(
+    page, live_server, auth_accounts, m2_store_paths,
+    starting_status, first_action, first_status, next_action, next_status,
+):
+    order = _order("held-key", starting_status)
+    if starting_status == "ready":
+        order["delivery"] = {"id": "delivery-held-key", "status": "driver_assigned",
+                             "driver": {"id": "driver-001", "name": "Sam Patel"}}
+    seed(m2_store_paths, order)
+    open_queue(page, live_server, auth_accounts)
+    card = row(page, "held-key")
+    # Observe native activation as well as persisted state. A repeated key must
+    # not even click the replacement button, regardless of request timing.
+    page.evaluate("""() => {
+        window.fulfillmentClicks = [];
+        document.addEventListener("click", event => {
+            const button = event.target.closest(".staff-order-card button");
+            if (button) window.fulfillmentClicks.push(button.textContent);
+        }, true);
+    }""")
+    card.get_by_role("button", name=first_action, exact=True).focus()
+    page.keyboard.down("Enter")
+    try:
+        expect(card.get_by_role("button", name=next_action, exact=True)).to_be_focused()
+        assert stored(m2_store_paths, "held-key")["status"] == first_status
+        # Playwright emits repeat=true for subsequent down calls without keyup.
+        for _ in range(3):
+            page.keyboard.down("Enter")
+        assert page.evaluate("window.fulfillmentClicks") == [first_action]
+        saved = stored(m2_store_paths, "held-key")
+        assert saved["status"] == first_status
+        if starting_status == "ready":
+            assert saved["delivery"]["status"] == "en_route"
+    finally:
+        page.keyboard.up("Enter")
+
+    expect(card.get_by_role("button", name=next_action, exact=True)).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(card.locator(".order-status")).to_have_text(
+        "Delivered" if next_status == "delivered" else "Preparing")
+    assert page.evaluate("window.fulfillmentClicks") == [first_action, next_action]
+    saved = stored(m2_store_paths, "held-key")
+    assert saved["status"] == next_status
+    if starting_status == "ready":
+        assert saved["delivery"]["status"] == "delivered"
+    assert page.page_errors == []
