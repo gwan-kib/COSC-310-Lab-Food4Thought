@@ -166,6 +166,13 @@ class AssignDriverRequest(OrderModel):
     driver_id: Identifier
 
 
+DeliveryProgressTarget = Literal["en_route", "delivered"]
+
+
+class DeliveryProgressRequest(OrderModel):
+    status: DeliveryProgressTarget
+
+
 class CheckoutReceipt(OrderModel):
     """The checkout service's result: the saved order record and the cart reset outcome."""
 

@@ -148,7 +148,7 @@ an ID the client can change. The only client-supplied IDs are order IDs and rest
 | M3 reports (`GET /admin/reports/*`, #156) | 401 | 403 | 403 | 403 | Allow, with no restaurant assignment needed |
 | Restaurant order queue, read, change status (#151) | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; an order at another restaurant is 404, same as missing | 403 |
 | Cancel my order (#151) | 401 | Active owner only; inactive 403; another customer's order 404 | 403 | 403 | 403 |
-| Driver roster, create/read delivery, assign driver (#152) | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; an order at another restaurant is 404, same as missing | 403 |
+| Driver roster, create/read delivery, assign driver and advance delivery (#152, #153) | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; an order at another restaurant is 404, same as missing | 403 |
 
 **M3 audit (#160).** [`tests/test_authorization_matrix.py`](../tests/test_authorization_matrix.py)
 holds this table as code (`MATRIX`) and fails if any documented operation is missing from it,
@@ -161,8 +161,7 @@ without writing) but every write returns 403 `Customer is inactive`, and
 that a manager is refused at an unassigned restaurant, including straight after the assignment
 is removed from an existing session. Another customer's order IDs are covered by
 [`test_customer_resource_protection.py`](../tests/test_customer_resource_protection.py), and other-restaurant orders by
-[`test_deliveries.py`](../tests/test_deliveries.py). No gaps were found in the routes on `main` plus #152. The fulfillment
-routes from #153 (pickup and completion) must be added to `MATRIX` and `SUCCESS` when they merge. The #177 session check (`GET /auth/session`: any signed-in role reads only its own role and assignments) and the #151 order workflow from PR #185 are covered. For #151, an assigned restaurant user lists, reads and changes the status of their restaurant's orders; an active customer cancels their own order; inactive customers get 403 and other restaurants 403, with their cross-restaurant order and delivery IDs; #160 stays open until that is done. Every no-change check also covers the read-only driver roster.
+[`test_deliveries.py`](../tests/test_deliveries.py). The audit exercises pickup through the assigned restaurant user’s delivery status endpoint (#153). The #177 session check (`GET /auth/session`: any signed-in role reads only its own role and assignments) and the #151 order workflow from PR #185 are covered. For #151, an assigned restaurant user lists, reads and changes the status of their restaurant's orders; an active customer cancels their own order; inactive customers get 403 and other restaurants 403, with their cross-restaurant order and delivery IDs; #160 stays open until that is done. Every no-change check also covers the read-only driver roster.
 
 **M1 compatibility:** paths, request bodies and responses of the eight M1 operations do
 not change. The four management writes now require a staff token. That is a breaking

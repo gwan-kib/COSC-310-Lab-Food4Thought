@@ -68,7 +68,7 @@ To start part-way, `demo-order-005` is already Ready (go to step 3), and `demo-o
 - Pickup and completion come from [#153](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/153).
 - The manager's order and menu screens come from [#155](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/155) and [#169](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/169).
 
-Swagger UI (`/docs`, with the manager's or customer's token) can stand in only for a **screen** that is missing: the API endpoint behind it must already be merged. It cannot stand in for an endpoint that does not exist yet. The #151 API is merged (PR #185), so step 2 and the cancellation scenario work through `/docs` until their screens (#155, and Cancel Order on My Orders under #154) land. Steps 4 and 5 still need #153. The evaluator walkthrough ([#165](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/165)) should link here for the starting data.
+Use Swagger UI (`/docs`) with the assigned manager's token for the staff API steps while the manager screens are in development. For steps 4 and 5, call `PATCH /restaurants/{restaurant_id}/orders/{order_id}/delivery/status` with `{"status":"en_route"}`, then `{"status":"delivered"}`. Read the same order in the customer's history after each step. The evaluator walkthrough ([#165](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/165)) should link here for the starting data.
 
 ## Verification
 
