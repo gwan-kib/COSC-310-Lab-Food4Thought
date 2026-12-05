@@ -195,3 +195,46 @@ def test_demo_and_manual_sign_in_use_the_authenticated_assignment(page, live_ser
         page.locator("#signin-form").get_by_role("button", name="Sign in", exact=True).click()
     assert login.value.status == 200
     expect(page).to_have_url(f"{live_server}/app/edit-restaurant.html?id=restaurant-001")
+
+
+@pytest.mark.parametrize("role", ["signed_out", "customer_a", "restaurant_user", "administrator"])
+@pytest.mark.parametrize("width", [1280, 375])
+def test_header_groups_keep_account_actions_last(page, live_server, auth_accounts, role, width):
+    page.set_viewport_size({"width": width, "height": 800})
+    page.goto(f"{live_server}/app/account.html")
+    if role != "signed_out":
+        submit_login(page, auth_accounts.accounts[role], "#signin-form")
+        if role == "customer_a":
+            expect(page.locator("#profile-email")).to_be_visible()
+        else:
+            expect(page.get_by_role("navigation").locator(".session-role")).to_be_visible()
+    page.goto(f"{live_server}/app/index.html")
+    nav = page.get_by_role("navigation", name="Main navigation")
+    primary = nav.locator(".nav-primary")
+    utilities = nav.locator(".nav-utilities")
+    expect(primary.get_by_role("link").first).to_have_text("Browse restaurants")
+    if role in ("signed_out", "customer_a"):
+        expect(primary.get_by_role("link")).to_have_text(["Browse restaurants", "My orders"])
+        expect(utilities.get_by_role("link")).to_have_text(["Staff sign in", "My account", "My cart"])
+        expect(nav.locator(".nav-account").get_by_role("link")).to_have_text("My account")
+        if role == "customer_a":
+            expect(nav.locator(".nav-account .session-role")).to_have_text("Customer")
+        else:
+            expect(nav.locator(".session-role")).to_have_count(0)
+    else:
+        expected = ["Browse restaurants", "Create restaurant", "Reports"] if role == "administrator" else [
+            "Browse restaurants", "Manage restaurant"]
+        expect(primary.get_by_role("link")).to_have_text(expected)
+        expect(utilities.get_by_role("link")).to_have_text(["Switch account"])
+        expect(utilities.get_by_role("button", name="Sign out")).to_be_visible()
+        expect(utilities.locator(".nav-account .session-role")).to_have_text(
+            "Administrator" if role == "administrator" else "Restaurant manager")
+        expect(nav.get_by_role("link", name="My cart")).to_have_count(0)
+    expect(primary.locator('[aria-current="page"]')).to_have_text("Browse restaurants")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert nav.evaluate("""node => {
+        const primary = node.querySelector('.nav-primary').getBoundingClientRect();
+        const utilities = node.querySelector('.nav-utilities').getBoundingClientRect();
+        return utilities.top >= primary.bottom - 1 || utilities.left >= primary.right - 1;
+    }""")
+    assert page.page_errors == []

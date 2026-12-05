@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Show the assigned restaurant's active and past orders. Controls use the staff fulfillment API to progress, cancel and dispatch saved orders. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Food4Thought – Manage orders</title>
+  <link rel="icon" type="image/svg+xml" href="assets/food4thought.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="./"><img class="brand-mark" src="assets/food4thought.svg" alt="" width="44" height="44" />Food4Thought</a>
+    <nav aria-label="Main navigation"><a href="index.html" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#restaurant"></use></svg> Browse restaurants</a></nav>
+  </header>
+  <main id="main-content" tabindex="-1" class="management-layout staff-orders-layout">
+    <div class="cart-toolbar">
+      <h1 class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#fact_check"></use></svg> Manage orders</h1>
+      <a id="back-to-editor" class="button-link" hidden>Back to restaurant editor</a>
+      <button id="refresh-staff-orders" type="button" hidden>Refresh orders</button>
+    </div>
+    <p id="staff-orders-access" class="status warning" role="status"></p>
+    <p id="staff-orders-feedback" class="status" role="status"></p>
+    <p id="staff-orders-load" class="status" role="status"></p>
+    <div id="staff-order-queue" hidden class="orders-grid">
+      <section class="panel" aria-labelledby="active-heading">
+        <h2 id="active-heading">Active orders</h2>
+        <p id="staff-active-empty" class="status empty"></p>
+        <ul id="staff-active-orders" class="staff-order-list"></ul>
+      </section>
+      <section class="panel" aria-labelledby="past-heading">
+        <h2 id="past-heading">Completed and cancelled orders</h2>
+        <p id="staff-past-empty" class="status empty"></p>
+        <ul id="staff-past-orders" class="staff-order-list"></ul>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="staff-orders.js"></script>
+</body>
+</html>
