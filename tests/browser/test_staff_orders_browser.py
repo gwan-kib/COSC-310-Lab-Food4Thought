@@ -74,6 +74,7 @@ def test_staff_full_workflow_and_cancel(page, browser, live_server, auth_account
         customer.reload()
         expect(customer.locator("#detail-status")).to_have_text("Delivered")
         expect(customer.locator("#detail-total")).to_have_text("$25.00")
+    expect(page.locator("#staff-orders-feedback")).to_have_text("Order fulfill updated. Saved orders refreshed.")
     completed = stored(m2_store_paths, "fulfill")
     assert completed["delivery"]["status"] == "delivered"
     assert completed["delivery"]["driver"]["id"] == "driver-001"
@@ -183,3 +184,17 @@ def test_driver_roster_failure_preserves_other_actions(page, live_server, auth_a
     page.get_by_role("button", name="Refresh orders").click()
     expect(row(page, "dispatch").get_by_role("combobox")).to_be_visible()
     expect(row(page, "dispatch").get_by_role("button", name="Assign driver")).to_be_disabled()
+
+
+def test_successful_write_with_failed_reload_requires_refresh(page, live_server, auth_accounts, m2_store_paths):
+    seed(m2_store_paths, _order("saved", "pending"))
+    open_queue(page, live_server, auth_accounts)
+    page.route("**/restaurants/restaurant-001/orders",
+               lambda route: route.fulfill(status=503, body="Unavailable"), times=1)
+    row(page, "saved").get_by_role("button", name="Confirm order").click()
+    expect(page.locator("#staff-orders-feedback")).to_contain_text("Update accepted, but the saved orders could not be loaded")
+    expect(page.locator("#staff-order-queue")).to_be_hidden()
+    assert stored(m2_store_paths, "saved")["status"] == "confirmed"
+    page.get_by_role("button", name="Refresh orders").click()
+    expect(row(page, "saved").locator(".order-status")).to_have_text("Confirmed")
+    expect(row(page, "saved").get_by_role("button", name="Confirm order")).to_have_count(0)

@@ -206,6 +206,7 @@ async function readQueue(ticket, token) {
     orders = savedOrders;
     renderQueue();
     setStatus(loading, "");
+    return true;
   } catch (error) {
     if (!current(ticket, token)) return;
     clearQueue();
@@ -235,6 +236,7 @@ async function mutate(order, suffix, method, payload) {
   refresh.disabled = true;
   const ticket = ++generation;
   const token = staffToken();
+  let accepted = false;
   // Do not permit another action using the pre-write snapshot, even on another row.
   queue.querySelectorAll("button, select").forEach(control => { control.disabled = true; });
   setStatus(feedback, "Saving order " + order.id + "…", "loading");
@@ -245,7 +247,8 @@ async function mutate(order, suffix, method, payload) {
     if (!response.ok) {
       setStatus(feedback, managementError(response.status, response.body) + " Refreshing saved orders; check the current status before retrying.", "error");
     } else if (response.status === 200 || (method === "POST" && response.status === 201)) {
-      setStatus(feedback, "Request accepted for order " + order.id + ". Checking saved status.", "success");
+      accepted = true;
+      setStatus(feedback, "Request accepted for order " + order.id + ". Checking saved status.", "loading");
     } else {
       throw new Error("Unexpected write response");
     }
@@ -254,7 +257,13 @@ async function mutate(order, suffix, method, payload) {
     setStatus(feedback, "Could not confirm the update. Checking saved orders; do not retry until you have checked the current status.", "warning");
   } finally {
     if (current(ticket, token)) {
-      await readQueue(ticket, token);
+      const refreshed = await readQueue(ticket, token);
+      if (accepted && current(ticket, token)) {
+        setStatus(feedback, refreshed
+          ? "Order " + order.id + " updated. Saved orders refreshed."
+          : "Update accepted, but the saved orders could not be loaded. Refresh orders before taking another action.",
+          refreshed ? "success" : "warning");
+      }
     }
     if (ticket === generation) {
       busy = false;
@@ -264,6 +273,8 @@ async function mutate(order, suffix, method, payload) {
 }
 
 refresh.addEventListener("click", reload);
+// A restored page may contain a queue older than another tab\u2019s updates.
+window.addEventListener("pageshow", event => { if (event.persisted) reload(); });
 window.addEventListener("sessionchange", () => {
   ++generation;
   busy = false;

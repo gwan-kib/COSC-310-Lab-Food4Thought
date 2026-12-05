@@ -1687,3 +1687,5 @@ its pending-auth and local-only status.
 - Influence: generated the staff queue, navigation, state-based actions, refresh and error handling, isolated Chromium regression tests and documentation. Chose a separate page linked from the existing restaurant editor to avoid adding fulfillment requests to menu editing or changing backend behavior.
 - Verification: AI-assisted source review; hosted CI/browser and Docker verification to be recorded in the PR when available. No independent local browser execution claimed.
 - Review focus: access denial clears sensitive order data; no mutation is automatically retried; uncertain or rejected mutations force a fresh queue read and failed refresh hides stale actions.
+
+- Pre-review follow-up: corrected the accepted-write feedback to distinguish a successful reload from an accepted mutation whose follow-up read failed; added a real successful-write/503-read regression, and refresh the queue on back/forward-cache restoration. These changes were identified during the AI-assisted self-review before requesting peer review.
