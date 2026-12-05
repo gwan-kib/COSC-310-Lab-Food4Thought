@@ -77,11 +77,17 @@ def test_failed_replace_preserves_previous_order_file(m2_store_paths, record, mo
         raise OSError("injected replacement failure")
 
     path = m2_store_paths["orders"]
+    existing = Order.model_validate(record)
+    OrderRepository(path).save_order(existing)
+    next_order = Order.model_validate(record | {"id": "next-order", "source_cart_revision": 3})
     before = path.read_bytes()
     monkeypatch.setattr("app.repositories.order.os.replace", fail)
     with pytest.raises(OrderDataError):
-        OrderRepository().save_order(Order.model_validate(record))
+        OrderRepository(path).save_order(next_order)
     assert path.read_bytes() == before
+    reopened = OrderRepository(path)
+    assert reopened.find_for_cart(existing.source_cart_id, existing.source_cart_revision) == existing
+    assert reopened.find_for_cart(next_order.source_cart_id, next_order.source_cart_revision) is None
     assert not list(path.parent.glob(f".{path.name}.*"))
 
 

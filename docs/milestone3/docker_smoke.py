@@ -24,7 +24,13 @@ def sign_in(page, url, preset):
     with page.expect_response("**/auth/login") as login:
         form.get_by_role("button", name="Sign in", exact=True).click()
     assert login.value.status == 200
-    return {"Authorization": f"Bearer {login.value.json()['access_token']}"}
+    if preset == "Demo manager":
+        expect(page).to_have_url(f"{url}/app/edit-restaurant.html?id=restaurant-001")
+    elif preset == "Demo administrator":
+        expect(page).to_have_url(f"{url}/app/create-restaurant.html")
+    key = "food4thought.customer.token" if preset == "Demo customer" else "food4thought.staff.token"
+    token = page.wait_for_function("(key) => sessionStorage.getItem(key)", arg=key).json_value()
+    return {"Authorization": f"Bearer {token}"}
 
 
 def smoke(browser, url):

@@ -1508,6 +1508,16 @@ its pending-auth and local-only status.
 
 - Merge integration (PR #184, 2026-12-04, ChatGPT, AI-GENERATED): reconciled the concurrent provenance additions using the latest main as the baseline; preserved all existing entries and the three previously recorded student review updates, and added entry 110. Verified that only the intended CI workflow and testing documentation changes were carried forward. Student review and combined CI verification pending.
 
+### Checkout validation, persistence and retry (#149)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Artifacts: `frontend/cart.html`, `frontend/cart.js`, checkout browser, service, repository, API and cancellation-replay tests, README and testing guide.
+- Purpose and influence: Thomas confirmed the address requirement, continued access to Remove and receipt recovery, and the old/new server-total notice. Codex implemented the cart controls and wrote the regression tests. A separate Codex review exercised retries that could still create a purchase, a cart filled by another tab, and an interrupted removal.
+- Validation: Chromium reproduced the checkout and retry failures before their fixes. Isolated API and repository checks exercised failed order saves, conditional cart resets, missing restaurant data and real cancellation followed by checkout replay. The cancelled receipt retained the original purchase fields.
+- Code and review: [Issue #149](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/149), branch `feature/149-checkout-reliability`. Student walkthrough and peer review pending.
+
 ### Entry 111: Two-container Docker deployment (#161)
 
 - Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student and issue assignee.
@@ -1567,5 +1577,17 @@ its pending-auth and local-only status.
 - Purpose: Address the latest review by integrating main, preserving provenance, and packaging and verifying the merged driver roster.
 - Influence: Included the immutable roster in the backend image, reused the existing seeded Ready order and manager session to test listing drivers, creating a delivery, assigning a driver and reading the saved assignment after recreation. Retained main's changes and renumbered only the four Docker entries to avoid conflicts.
 - Validation: Inspected main's delivery API, schemas, roster, demo seeding, browser session implementation and both branches' changed paths. Hosted Docker and validate results and responsible-student walkthrough remain pending.
+- PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
+- Student review status: Pending student walkthrough and peer review.
+
+### Entry 118: Docker smoke sign-in race and main integration (#161, PR #178)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), requesting student.
+- Artifact: `docs/milestone3/docker_smoke.py`, README and this provenance record.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: Address Sreeram's reported browser navigation race in the Docker smoke check.
+- Influence: Retained the real browser sign-in and HTTP status assertion, waited for staff workspace navigation, and read the role-specific token from session storage rather than the discarded login response body. Integrated main's checkout reliability changes and preserved all provenance records.
+- Validation: Inspected the failed CI report and verified the session keys and staff navigation destinations against the frontend source. Fresh hosted Docker and validate checks and responsible-student walkthrough remain pending. The separate CI process fix is tracked in PR #188.
 - PR: [#178](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/178).
 - Student review status: Pending student walkthrough and peer review.
