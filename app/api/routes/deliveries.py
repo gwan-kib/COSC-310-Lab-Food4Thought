@@ -1,4 +1,4 @@
-"""Expose delivery creation, driver assignment and the driver roster to restaurant staff (#152).
+"""Expose the driver roster and delivery workflow to assigned restaurant staff.
 Route dependencies require a signed-in restaurant user; the delivery service checks the
 current restaurant assignment and delivery rules, and this module maps its errors to HTTP.
 """
@@ -12,7 +12,7 @@ from app.api.auth import authentication_required, require_restaurant_user
 from app.core.storage import StorageFailure
 from app.repositories.staff import StaffDataError
 from app.schemas.customer import Principal
-from app.schemas.order import AssignDriverRequest, DeliveryView, Driver
+from app.schemas.order import AssignDriverRequest, DeliveryProgressRequest, DeliveryView, Driver
 from app.schemas.restaurant import ErrorResponse
 from app.services.delivery import (
     DeliveryConflictError, DeliveryNotFoundError, DeliveryService, DriverNotFoundError, OrderNotFoundError,
@@ -113,3 +113,19 @@ def assign_driver(restaurant_id: str, order_id: str, request: AssignDriverReques
                   service: Service) -> DeliveryView:
     with fulfillment_errors():
         return service.assign_driver(restaurant_id, order_id, request.driver_id)
+
+
+@router.patch(
+    "/orders/{order_id}/delivery/status", response_model=DeliveryView, summary="Advance a delivery",
+    description=(
+        "Assigned restaurant staff mark a delivery en_route after driver assignment, then delivered "
+        "after pickup. Each update saves the associated order status in the same write. "
+        "Repeating the current target returns the saved delivery without a write."
+    ),
+    responses={**ERRORS, **NOT_FOUND,
+               409: {"model": ErrorResponse, "description": "The current state does not allow this transition"}},
+)
+def advance_delivery(restaurant_id: str, order_id: str, request: DeliveryProgressRequest,
+                     service: Service) -> DeliveryView:
+    with fulfillment_errors():
+        return service.advance_delivery(restaurant_id, order_id, request.status)

@@ -56,6 +56,7 @@ OPERATIONS = {
     ("post", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200, 201, 401, 403, 404, 409, 500},
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200, 401, 403, 404, 500},
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): {200, 401, 403, 404, 409, 422, 500},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/status"): {200, 401, 403, 404, 409, 422, 500},
 }
 
 BODY_MODELS = {
@@ -70,6 +71,7 @@ BODY_MODELS = {
     ("patch", "/customers/me/cart/items/{item_id}"): "UpdateCartQuantityRequest",
     ("post", "/customers/me/checkout"): "CheckoutRequest",
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): "AssignDriverRequest",
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/status"): "DeliveryProgressRequest",
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): "RestaurantOrderStatusChange",
     ("patch", "/customers/me/orders/{order_id}/status"): "CustomerCancellation",
 }
@@ -101,6 +103,7 @@ SUCCESS_MODELS = {
     ("post", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200: "DeliveryView", 201: "DeliveryView"},
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): {200: "DeliveryView"},
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): {200: "DeliveryView"},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/status"): {200: "DeliveryView"},
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): {200: "OrderView"},
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): {200: "OrderView"},
     ("patch", "/customers/me/orders/{order_id}/status"): {200: "OrderView"},

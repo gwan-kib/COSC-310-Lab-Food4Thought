@@ -1651,6 +1651,19 @@ its pending-auth and local-only status.
 
 - Review follow-up and merge integration (PR #186, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): added a generation guard to ignore stale customer-profile responses, invalidated pending profile reads on sign-out, and added a browser regression that releases an old active response after a newer inactive response. Integrated current main, preserving all concurrent provenance records and Docker/CI/staff-access changes. Validation: static source and merge-path inspection; fresh integrated CI and requesting-student walkthrough pending.
 
+### Entry 119: Delivery pickup and completion (#153)
+
+- Student(s): Thomas Chen (`Tc2006415`), #153 assignee.
+- Artifact: Delivery status request, route and service; delivery integration, authorization and OpenAPI tests; README endpoint table, authorization matrix and M3 demonstration instructions.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose: Implement the pickup and completion rules in the agreed #148 contract using the merged #151 and #152 workflows.
+- Influence: Codex wrote the tests, implementation and documentation. The service updates both statuses through the existing order replacement. The tests exercise staff and customer APIs, inject a replacement failure for each transition, then reload, retry, and check the purchase snapshot and reports.
+- Validation: The focused test-first commit produced 25 expected failures and 214 passes before implementation. All 239 focused cases passed after implementation. The pull request records the broader verification. Automated review identified a stale test-module description, which was corrected.
+- Commits: [Tests](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/c5deb8e) and [implementation](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/commit/81f7580).
+- Review follow-up: Codex integrated the manager menu editor from PR #189, verified that its price-change walkthrough and provenance record were retained, and updated the #160 audit documentation to identify the tested delivery targets and remaining route coverage.
+- Student review status: After walking through the code and tests on 2026-12-04, Thomas confirmed he can explain #153. He explained that a completion retry reads the saved order. If both statuses are `delivered`, it returns 200 without writing. If the order is still `picked_up` and the delivery is `en_route`, it retries the save.
+
 ### Menu item removal (#159)
 
 - Responsible student: Thomas (`@Tc2006415`), issue owner. Thomas confirmed in chat that he completed the walkthrough and can explain both editor recovery cases: a saved availability change followed by a 504, and a stale second tab receiving a 404 after another tab removed the item. Gwan requested changes in PR #191.
@@ -1662,3 +1675,5 @@ its pending-auth and local-only status.
 - Code: [Issue #159](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/159), branch `feature/159-menu-deactivation`.
 
 - Review follow-up for [PR #191](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/191): OpenAI Codex updated the staff menu editor and added two Chromium regressions. Both tests failed before the fix because a stale row became editable. Both passed after the fix. One commits an availability change and replaces its response with a 504. The other uses two signed-in manager tabs and receives a real 404 when the second tab tries to remove the same item. The walkthrough provided in chat covered staff authorization, cart recovery, saved receipts, and these two browser cases.
+
+- Merge integration (PR #191, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled current main after PR #190, retaining both delivery and menu-removal provenance records and combining the authorization and OpenAPI test entries. Verification: static three-way merge and diff inspection; integrated CI and Docker smoke results pending at commit creation.

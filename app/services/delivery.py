@@ -1,4 +1,4 @@
-"""Create deliveries for Ready orders and assign roster drivers for Food4Thought staff (#152).
+"""Manage delivery creation, driver assignment, pickup and completion for restaurant staff.
 The service checks the caller's current restaurant assignment, resolves the order inside that
 restaurant, enforces the M3 delivery rules against fresh records, and saves each change as a
 single replacement of the order that holds the delivery.
@@ -11,7 +11,7 @@ from app.repositories.driver import DriverRepository
 from app.repositories.order import OrderRepository
 from app.repositories.staff import StaffRepository
 from app.schemas.customer import Principal
-from app.schemas.order import Delivery, DeliveryView, Driver, Order
+from app.schemas.order import Delivery, DeliveryProgressTarget, DeliveryView, Driver, Order
 from app.services.staff_access import StaffAccess
 
 
@@ -94,5 +94,31 @@ class DeliveryService:
                 raise DriverNotFoundError()
             updated = order.model_copy(update={
                 "delivery": delivery.model_copy(update={"status": "driver_assigned", "driver": driver})})
+            self.orders.replace_order(updated)
+            return DeliveryView.of(updated)
+
+    def advance_delivery(self, restaurant_id: str, order_id: str, target: DeliveryProgressTarget) -> DeliveryView:
+        """Save the order and its delivery together, or return an already committed target."""
+        with workflow_lock:
+            self._require_assignment(restaurant_id)
+            order = self._order(restaurant_id, order_id)
+            delivery = order.delivery
+            if delivery is None:
+                raise DeliveryNotFoundError()
+            if delivery.status == target:
+                return DeliveryView.of(order)
+
+            if target == "en_route" and order.status == "ready" and delivery.status == "driver_assigned":
+                order_status = "picked_up"
+            elif target == "delivered" and order.status == "picked_up" and delivery.status == "en_route":
+                order_status = "delivered"
+            else:
+                raise DeliveryConflictError("Invalid delivery transition")
+
+            # Both source states require a saved driver when the repository validates the order.
+            updated = order.model_copy(update={
+                "status": order_status,
+                "delivery": delivery.model_copy(update={"status": target}),
+            })
             self.orders.replace_order(updated)
             return DeliveryView.of(updated)
