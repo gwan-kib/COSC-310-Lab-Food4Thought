@@ -219,7 +219,7 @@ Request ──▶ get_current_principal dependency               (identity)
   workflow lock, checkout calls `require_customer(principal, customers, active=True)`;
   order reads use `active=False`. #94 calls `require_restaurant_manager`. He never parses
   tokens or reads `sessions.json`. These are the agreed interfaces:
-  [`Principal`](../tests/contracts/auth.py), the existing `CustomerAccess`, and a new
+  [`Principal`](../tests/contracts/auth.py), the existing `CustomerAccess`, and
   the M3 `StaffAccess.require(role) -> StaffAccount` and
   `StaffAccess.require_assigned_restaurant_user(restaurant_id) -> StaffAccount` helpers.
   Staff lookup itself is performed by `StaffRepository.get_staff(id)`.
