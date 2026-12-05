@@ -42,6 +42,32 @@ def store_bytes(paths):
     return {name: path.read_bytes() for name, path in paths.items()}
 
 
+def test_menu_removal_retains_receipt_and_rejects_stale_cart_without_writes(
+        client, attempt, auth_accounts, m2_store_paths):
+    purchase = client.post(CHECKOUT, json=attempt)
+    assert purchase.status_code == 201
+    order = purchase.json()["order"]
+    cart = client.post(f"{CART}/items", json=ITEM).json()
+    fresh_attempt = {"cart_id": cart["id"], "cart_revision": cart["revision"]}
+    other = auth_accounts.headers("customer_b")
+    assert client.put(CART, headers=other).status_code == 201
+
+    assert client.delete(MENU_ITEM, headers=auth_accounts.headers("restaurant_user")).status_code == 204
+    before = store_bytes(m2_store_paths)
+    assert client.get(CART).json()["items"] == [{**cart["items"][0], "available": False}]
+    for response in (
+        client.post(f"{CART}/items", headers=other, json=ITEM),
+        client.post(CHECKOUT, json=fresh_attempt),
+    ):
+        assert (response.status_code, response.json()) == (409, {"detail": "Menu item is unavailable"})
+
+    assert client.get("/customers/me/orders").json() == [order]
+    assert client.get(f"/customers/me/orders/{order['id']}").json() == order
+    assert client.post(CHECKOUT, json=attempt).json() == purchase.json()
+    assert store_bytes(m2_store_paths) == before
+    assert client.delete(f"{CART}/items/item-001").json()["items"] == []
+
+
 def test_missing_restaurant_blocks_new_purchase_but_owned_receipt_still_replays(
         client, attempt, m2_store_paths):
     purchase = client.post(CHECKOUT, json=attempt)

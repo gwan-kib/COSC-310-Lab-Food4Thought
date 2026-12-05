@@ -6,7 +6,7 @@
 from contextlib import contextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import StringConstraints
 
 from app.api.auth import authentication_required, require_administrator, require_restaurant_user
@@ -207,8 +207,8 @@ def update_restaurant(
     "/restaurants/{restaurant_id}/menu",
     summary="Get a restaurant's menu",
     description=(
-        "Return the menu and all of its items for one restaurant. A restaurant "
-        "with no menu items returns an empty `items` list."
+        "Return active menu items, including temporarily unavailable ones. A restaurant "
+        "with no active menu items returns an empty `items` list."
     ),
     response_model=Menu,
     responses={
@@ -298,3 +298,26 @@ def update_menu_item(
 ) -> MenuItem:
     with management_errors():
         return service.update_menu_item(restaurant_id, item_id, request)
+
+
+@router.delete(
+    "/restaurants/{restaurant_id}/menu/items/{item_id}",
+    summary="Remove an item from the restaurant menu",
+    description=(
+        "The assigned manager can deactivate an item. It disappears from the menu. "
+        "Existing cart lines remain removable and block checkout. Saved receipts retain their purchase values."
+    ),
+    status_code=204,
+    response_class=Response,
+    responses={
+        **MANAGEMENT_PERMISSION_RESPONSES,
+        404: {"model": ErrorResponse, "description": "Restaurant or active menu item not found"},
+    },
+)
+def deactivate_menu_item(
+    restaurant_id: str, item_id: str,
+    service: Annotated[RestaurantService, Depends(get_manager_service)],
+) -> Response:
+    with management_errors():
+        service.deactivate_menu_item(restaurant_id, item_id)
+    return Response(status_code=204)

@@ -44,6 +44,6 @@ class RestaurantCatalog:
         return {
             item.id: CatalogItem(id=item.id, name=item.name, description=item.description,
                                  price=item.price,
-                                 available=item.available)
+                                 available=item.active and item.available)
             for item in record.menu_items
         }

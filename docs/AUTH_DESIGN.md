@@ -144,7 +144,7 @@ an ID the client can change. The only client-supplied IDs are order IDs and rest
 | Own order list / own order detail | 401 | Allow | Allow | 403 | 403 |
 | Another customer's order ID | 401 | 404, same as missing | 404 | 403 | 403 |
 | Create restaurant (`POST /restaurants`) | 401 | 403 | 403 | 403 | Allow |
-| Update restaurant, add/update menu item, change availability | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; missing restaurant 404 | 403 |
+| Update restaurant, add/update/remove menu item, change availability | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; missing restaurant 404 | 403 |
 | M3 reports (`GET /admin/reports/*`, #156) | 401 | 403 | 403 | 403 | Allow, with no restaurant assignment needed |
 | Restaurant order queue, read, change status (#151) | 401 | 403 | 403 | Allow if in `restaurant_ids`; otherwise 403; an order at another restaurant is 404, same as missing | 403 |
 | Cancel my order (#151) | 401 | Active owner only; inactive 403; another customer's order 404 | 403 | 403 | 403 |
@@ -161,7 +161,7 @@ without writing) but every write returns 403 `Customer is inactive`, and
 that a manager is refused at an unassigned restaurant, including straight after the assignment
 is removed from an existing session. Another customer's order IDs are covered by
 [`test_customer_resource_protection.py`](../tests/test_customer_resource_protection.py), and other-restaurant orders by
-[`test_deliveries.py`](../tests/test_deliveries.py). The matrix covers the #177 session check and the #151 staff order and customer cancellation operations. For #153 it exercises pickup through the assigned manager's delivery status endpoint. The delivery tests exercise both targets, `en_route` and `delivered`, and verify the owner's history after each transition. The audit also checks the read-only driver roster for unexpected writes. Final audit coverage depends on the routes present at release. If #159 or another issue adds an operation, add it to the matrix and verify its allowed and denied requests.
+[`test_deliveries.py`](../tests/test_deliveries.py). The matrix covers the #177 session check and the #151 staff order and customer cancellation operations. For #153 it exercises pickup through the assigned manager's delivery status endpoint. The delivery tests exercise both targets, `en_route` and `delivered`, and verify the owner's history after each transition. The audit also checks the read-only driver roster for unexpected writes. The matrix also covers #159's menu item removal operation, including the allowed 204 response and denied requests. Final audit coverage depends on the routes present at release; any additional operation must be added to the matrix and its allowed and denied requests verified.
 
 **M1 compatibility:** paths, request bodies and responses of the eight M1 operations do
 not change. The four management writes now require a staff token. That is a breaking

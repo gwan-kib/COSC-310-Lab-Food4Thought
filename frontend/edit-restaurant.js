@@ -1,7 +1,5 @@
-// Load Food4Thought's selected restaurant through the API and send only changed
-// fields with PATCH. Compare against values displayed by the form controls, preserve
-// edits on failures, and show saved menu items returned by staff POST/PATCH requests.
-// The backend decides whether the signed-in staff member may change the restaurant.
+// Manage the selected restaurant and its menu through the staff API. Preserve drafts
+// and lock stale controls until a reload retrieves the saved menu.
 
 import { requestJson } from "./api-client.js";
 import { managementError, staffRequest, staffRestriction } from "./staff-session.js";
@@ -246,6 +244,11 @@ itemDialog.addEventListener("cancel", event => {
   if (closeItem.disabled) event.preventDefault();
 });
 
+function showMenuRecovery(message = "A menu change could not be confirmed. Reload this page and check the saved menu before retrying.") {
+  menuRecovery.textContent = message;
+  menuRecovery.hidden = false;
+}
+
 function openItemEditor(item, writeControls, onSaved) {
   if (updateAccess() || writeControls.some(button => button.disabled)) return;
   const fields = itemForm.elements;
@@ -293,8 +296,7 @@ function openItemEditor(item, writeControls, onSaved) {
       // Keep this operation locked after the dialog closes. A fresh menu read
       // restores Add and rebuilds the rows from the server's saved values.
       for (const button of writeControls) button.disabled = true;
-      menuRecovery.textContent = "A menu change could not be confirmed. Reload this page and check the saved menu before retrying.";
-      menuRecovery.hidden = false;
+      showMenuRecovery();
       itemError.textContent = "Could not confirm the save. Close this form and reload the menu before trying again.";
     } finally {
       closeItem.disabled = false;
@@ -314,12 +316,16 @@ function renderMenuItem(menuItem, readOnly) {
   const availability = document.createElement("span");
   const action = document.createElement("button");
   const edit = document.createElement("button");
+  const remove = document.createElement("button");
   const details = document.createElement("p");
 
+  remove.type = "button";
+  remove.textContent = "Remove";
+  remove.hidden = readOnly;
   edit.type = "button";
   edit.textContent = "Edit";
   edit.hidden = readOnly;
-  edit.addEventListener("click", () => openItemEditor(menuItem, [edit, action], saved => {
+  edit.addEventListener("click", () => openItemEditor(menuItem, [edit, action, remove], saved => {
     render(saved);
     edit.focus();
   }));
@@ -330,6 +336,7 @@ function renderMenuItem(menuItem, readOnly) {
     menuItem = saved;
     name.textContent = menuItem.name;
     details.textContent = menuItem.description + " · $" + menuItem.price;
+    remove.setAttribute("aria-label", "Remove " + menuItem.name);
     edit.setAttribute("aria-label", "Edit " + menuItem.name);
     showAvailability(availability, menuItem.available);
     const label = menuItem.available ? "Mark unavailable" : "Mark available";
@@ -338,19 +345,26 @@ function renderMenuItem(menuItem, readOnly) {
   }
   render(menuItem);
 
+  function setControlsDisabled(disabled) {
+    edit.disabled = disabled;
+    action.disabled = disabled;
+    remove.disabled = disabled;
+  }
+
   action.addEventListener("click", async () => {
     if (action.disabled || updateAccess()) return;
-    edit.disabled = action.disabled = true;
+    setControlsDisabled(true);
     setStatus(menuFeedback, "Saving availability.", "loading");
     const uncertain = "Could not confirm availability. Reload the menu before trying again.";
     try {
       const response = await staffRequest(menuPath + "/items/" + encodeURIComponent(menuItem.id), {
         method: "PATCH", payload: { available: !menuItem.available },
       });
+      if (response.status >= 500) throw new Error(uncertain);
       if (!response.ok) {
         setStatus(menuFeedback, managementError(response.status, response.body), "error");
         recordDenial(response.status);
-        edit.disabled = action.disabled = false;
+        setControlsDisabled(false);
         return;
       }
       const item = response.body;
@@ -358,15 +372,43 @@ function renderMenuItem(menuItem, readOnly) {
         throw new Error(uncertain);
       }
       render(item);
-      edit.disabled = action.disabled = false;
+      setControlsDisabled(false);
       if (document.activeElement === document.body) action.focus();
       setStatus(menuFeedback, "Availability saved.", "success");
     } catch {
       // A write may have reached the server before the response failed.
       setStatus(menuFeedback, uncertain, "error");
+      showMenuRecovery();
     }
   });
-  controls.append(availability, edit, action);
+  remove.addEventListener("click", async () => {
+    if (remove.disabled || updateAccess()) return;
+    const message = "Remove " + menuItem.name + " from the menu? Customers will no longer be able to order it.";
+    if (!window.confirm(message)) return;
+    setControlsDisabled(true);
+    setStatus(menuFeedback, "Removing menu item.", "loading");
+    try {
+      const response = await staffRequest(menuPath + "/items/" + encodeURIComponent(menuItem.id), { method: "DELETE" });
+      if (response.status === 204) {
+        row.remove();
+        addItem.focus();
+        setStatus(menuFeedback, menuItem.name + " removed from the menu.", "success");
+      } else if (response.status === 404) {
+        setStatus(menuFeedback, menuItem.name + " is no longer on this menu.", "error");
+        showMenuRecovery("Reload this page to see the current menu before making changes to this item.");
+      } else if (!response.ok && response.status < 500) {
+        setStatus(menuFeedback, managementError(response.status, response.body), "error");
+        recordDenial(response.status);
+        setControlsDisabled(false);
+      } else {
+        throw new Error("Unconfirmed removal");
+      }
+    } catch {
+      setStatus(menuFeedback, "Could not confirm removal.", "error");
+      showMenuRecovery();
+    }
+  });
+  controls.append(availability, edit, action, remove);
   row.append(name, details, controls);
   return row;
 }
