@@ -5,9 +5,8 @@ import { forgetStaffToken, staffRole, staffSignInHref, staffToken, staffWorkspac
 import { icon } from "./ui.js";
 
 const nav = document.querySelector(".site-header nav");
-const customerLinks = nav.querySelectorAll('a[href="account.html"], a[href="cart.html"], a[href="orders.html"]');
 const page = window.location.pathname.split("/").pop();
-let renderedControls = [];
+const currentPage = page || "account.html";
 let displayedTokens;
 
 function link(href, label, symbol) {
@@ -15,46 +14,62 @@ function link(href, label, symbol) {
   anchor.href = href;
   anchor.className = "with-icon";
   anchor.append(icon(symbol), label);
-  if (href.split("?")[0] === page) anchor.setAttribute("aria-current", "page");
+  if (href.split("?")[0] === currentPage) anchor.setAttribute("aria-current", "page");
   return anchor;
+}
+
+function group(className) {
+  const element = document.createElement("div");
+  element.className = className;
+  return element;
+}
+
+function accountGroup(role, href, label) {
+  const account = group("nav-account");
+  if (role) {
+    const badge = document.createElement("span");
+    badge.className = "session-role";
+    badge.textContent = role;
+    account.append(badge);
+  }
+  account.append(link(href, label, "person"));
+  return account;
 }
 
 function renderSessionNavigation() {
   const role = staffRole();
   const token = customerToken();
   displayedTokens = [staffToken(), token];
-  for (const element of renderedControls) element.remove();
-  renderedControls = [];
-  for (const element of customerLinks) element.hidden = Boolean(role);
 
-  if (role || token) {
-    const badge = document.createElement("span");
-    badge.className = "badge badge-available session-role";
-    badge.textContent = role === "administrator" ? "Administrator" :
-      role === "restaurant_user" ? "Restaurant manager" : "Customer";
-    renderedControls.push(badge);
-  }
+  // Page navigation follows the logo; account identity and actions stay together
+  // on the right. DOM order matches visual and keyboard order at every width.
+  const primary = group("nav-primary");
+  const actions = group("nav-utilities");
+  primary.append(link("index.html", "Browse restaurants", "restaurant"));
 
   if (role) {
     const admin = role === "administrator";
-    const workspace = link(staffWorkspace(), admin ? "Create restaurant" : "Manage restaurant",
-      admin ? "add_business" : "storefront");
+    primary.append(link(staffWorkspace(), admin ? "Create restaurant" : "Manage restaurant",
+      admin ? "add_business" : "storefront"));
+    if (admin) primary.append(link("reports.html", "Reports", "fact_check"));
+    actions.append(accountGroup(admin ? "Administrator" : "Restaurant manager", "account.html", "Switch account"));
     const signOut = document.createElement("button");
     signOut.type = "button";
-    signOut.className = "with-icon";
+    signOut.className = "with-icon nav-sign-out";
     signOut.append(icon("logout"), "Sign out");
     signOut.addEventListener("click", () => {
       forgetCustomerToken();
       forgetStaffToken();
       window.location.replace("./");
     });
-    // Administrators also read the platform reports (#157); the API still checks the role.
-    const reports = admin ? [link("reports.html", "Reports", "fact_check")] : [];
-    renderedControls.push(workspace, ...reports, link("account.html", "Switch account", "person"), signOut);
+    actions.append(signOut);
   } else {
-    renderedControls.push(link(staffSignInHref(), "Staff sign in", "admin_panel_settings"));
+    primary.append(link("orders.html", "My orders", "receipt_long"));
+    actions.append(link(staffSignInHref(), "Staff sign in", "admin_panel_settings"));
+    actions.append(accountGroup(token ? "Customer" : null, "account.html", "My account"));
+    actions.append(link("cart.html", "My cart", "shopping_bag"));
   }
-  nav.append(...renderedControls);
+  nav.replaceChildren(primary, actions);
 }
 
 // Older pages could leave both tokens in one tab without recording which was newer.

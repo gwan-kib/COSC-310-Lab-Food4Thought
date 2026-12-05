@@ -101,8 +101,36 @@ main h1 { margin-bottom: var(--space-5); }
 }
 
 .brand-mark { width: 2.75rem; height: 2.75rem; flex: none; }
-.site-header nav { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.site-header .session-role { align-self: center; }
+.site-header nav {
+  display: flex;
+  flex: 1 1 34rem;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.nav-primary, .nav-utilities {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.nav-utilities { margin-inline-start: auto; justify-content: flex-end; }
+.nav-account { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.site-header .session-role {
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.25;
+  font-weight: 600;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+.site-header .nav-account:has(.session-role) a { min-height: 2rem; padding-block: .2rem; }
+.site-header .nav-sign-out { min-height: 2.75rem; padding: .5rem var(--space-3); font-size: .88rem; }
+.site-header .nav-utilities a[href^="staff-sign-in.html"] { color: var(--muted); }
+
 .site-header nav a {
   display: inline-flex;
   align-items: center;
@@ -399,8 +427,11 @@ button.restaurant[aria-current="true"] { background: var(--green-wash); border-c
 }
 @media (max-width: 36rem) {
   .site-header { padding-block: var(--space-2); }
-  .site-header nav { width: 100%; }
-  .site-header nav a { padding-inline: var(--space-2); font-size: .8rem; }
+  .site-header nav { flex-basis: 100%; width: 100%; }
+  .nav-primary, .nav-utilities { flex-basis: 100%; }
+  .nav-utilities { margin-inline-start: 0; border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  .site-header nav a, .site-header .nav-sign-out { padding-inline: var(--space-2); font-size: .8rem; }
+  .site-header .session-role { padding-inline: var(--space-2); }
   .layout, .management-layout { padding-top: 1.35rem; }
   .hero { grid-template-columns: 1fr; }
   .hero-copy { padding: var(--space-5); }
