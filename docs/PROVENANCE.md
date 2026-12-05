@@ -1446,6 +1446,54 @@ its pending-auth and local-only status.
 - Validation: The first 25 cases failed against the missing routes and repository method. Independent Codex review identified the shared receipt projection needed for #179 and a timing-dependent inactive-customer error. Both follow-up tests failed before their changes. All 27 focused tests passed, including a real checkout and cancellation with comparison of every purchase field after a fresh repository read. The full Chromium-required suite passed all 1,135 tests.
 - Code and review: [Issue #151](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/151), branch `feature/151-restaurant-orders`. Responsible-student walkthrough and peer review pending.
 
+- Student walkthrough and peer review: pending.
+
+### Entry 104: Delivery creation and driver assignment (#152)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #152.
+- Artifact: `app/services/delivery.py`, `app/api/routes/deliveries.py`, `app/repositories/driver.py`, `data/drivers.json`, the nested `Delivery`, `OrderView`, `DeliveryView` and `AssignDriverRequest` models and the `CheckoutReceipt`/`CheckoutResponse` split in `app/schemas/order.py`, `OrderRepository.replace_order`, the `DRIVERS_DATA_PATH` setting, the customer order routes' `OrderView` responses, `tests/test_deliveries.py`, `tests/contracts/order_view.py`, updated order/checkout/report/OpenAPI tests, and README, DATA_MODEL, FIRST_TIME_SETUP and M2 contract notes.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Let the assigned restaurant user create one delivery for a Ready order, assign a roster driver and read the delivery, following the M3 workflow contract.
+- Influence: Claude implemented the contract's embedded-delivery design: the delivery is stored inside its order, every change is one atomic replacement of the order store under the shared workflow lock, the driver's name is copied at assignment, repeats return the saved result without writing, and contradictory order/delivery pairs are rejected as corrupt data. Customer order responses became `OrderView` (snapshot plus `delivery_status` and `driver_name`) so driver IDs and the delivery record stay staff-only. Order status transitions, the restaurant order queue and pickup/completion remain with #151/#153.
+- Validation: `tests/test_deliveries.py` (55 cases) failed before the implementation (55 failed) and passes after. It covers the roster, creation, repeats, non-Ready states, missing and other-restaurant orders, driver assignment, replacement conflicts, unknown drivers, invalid bodies, a roster rename, the customer view, 401/403 for every route, a removed assignment, reload, a failed replacement and contradictory stored records. Existing order, checkout, report and OpenAPI tests were updated for the `OrderView` fields. `python -m pytest -q --ignore=tests/browser` passed 993 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 93.
+- PR or commit: Branch `feature/152-deliveries` (built on `feature/156-reports` for the M3 statuses).
+- Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #179, 2026-12-03, Claude): merged `main` (#174–#176) and Thomas's #150 branch (PR #183), and adopted its `PurchaseSnapshot` / `OrderView` / `CheckoutReceipt` design instead of a second copy. `OrderView` keeps #150's `placed` → `pending` read normalization and adds `delivery_status` / `driver_name`. Updated #150's legacy-receipt test, and the Reports and My Orders browser fixtures, so saved Picked Up/Delivered orders carry their matching delivery. `python -m pytest -q --ignore=tests/browser` passed 1013 and `REQUIRE_BROWSER_TESTS=1 python -m pytest -q tests/browser` passed 122. Student review of this follow-up: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Integration follow-up (2026-12-04, Claude): merged `main` with #185 (#151). There is one `replace_order`: #185's purchase-field check plus the full `Order` validation, which also enforces that order and delivery states agree. Removed the second `OrderView.of` that git auto-merged into `AssignDriverRequest`, keeping the delivery-aware version. #185's fixtures give Picked Up/Delivered orders their delivery and expect the view's delivery fields. A new test takes a real checkout through confirm → preparing → ready with the #185 staff API, creates the delivery and assigns a driver, then checks that the staff and customer views match and that a Ready order can't be cancelled. `python -m pytest -q --ignore=tests/browser` passed 1046. Student review of this follow-up: pending.
+
+
+### Entry 105: M3 demonstration data (#162)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #162.
+- Artifact: the demo-order seeding in `app/scripts/run_demo.py`, `tests/test_demo_data.py`, `docs/milestone3/DEMO_DATA.md`, and the demo notes in FIRST_TIME_SETUP and QUICK_SETUP.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Give a fresh demo (local or Docker) the starting data the five M3 scenarios need, with a documented reset.
+- Influence: Claude added six seeded orders for the demo customer, covering Delivered (with an older price and address), Cancelled, a second restaurant, Picked Up, Ready and Pending. They are saved through the normal order repository only when the demo directory has no order store yet. Claude also wrote the data and scenario guide. It builds on the #141 demo accounts and the #152 roster; packaging the roster into the Docker image depends on #161.
+- Validation: `tests/test_demo_data.py` (6 cases): the four seeding tests failed before the change and all pass after. `python -m pytest -q --ignore=tests/browser` passed 1016. No Docker run was possible in this environment.
+- PR or commit: Branch `feature/162-demo-data` (built on `feature/152-deliveries`).
+- Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #180, 2026-12-03, Claude): `orders.json` is now created only after the six seed orders are built and validated, in one atomic write, so a failed or interrupted first start leaves no store and the next start seeds again. Two new tests (a failed account setup, and a failed order write) failed before the change and pass after. DEMO_DATA.md now gives the full checkout → confirm → preparing → ready → delivery → driver → pickup → delivered → reports sequence, and says that Swagger can only replace a missing screen, never a missing endpoint. `python -m pytest -q --ignore=tests/browser` passed 1021. Student review of this follow-up: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+
+
+### Entry 106: Authorization audit across the M3 API (#160)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #160.
+- Artifact: `tests/test_authorization_matrix.py` and the M3 rows and audit note in `docs/AUTH_DESIGN.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Check every API operation against the agreed role and ownership matrix with direct requests, and keep that check complete as routes are added.
+- Influence: Claude encoded the access matrix as data, checked it against the live OpenAPI inventory, and generated direct-request checks for anonymous, invalid and expired tokens, each role, inactive customers, unassigned restaurants and removed assignments. All of them verify that a refused request changes no store.
+- Validation: `tests/test_authorization_matrix.py` passes 126 cases. No authorization gap was found, so no defect issue was opened. To confirm the audit can fail, removing the restaurant-assignment check from `DeliveryService` temporarily made 8 cases fail; the change was reverted.
+- PR or commit: Branch `feature/160-authorization-audit` (built on `feature/152-deliveries`).
+- Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Review follow-up (PR #181, 2026-12-03, Claude): every allowed call now runs against state where it can succeed: a cart, a cart line, a cart ready to check out, a delivery, valid sign-in details. Each asserts the documented success status and a meaningful body, so a 404/409/422/500 no longer counts as access. Inactive-customer reads and the repeated deactivation must now succeed with no store changes. Every no-change check includes the driver roster. Wrong-credential sign-in is a separate test. The PR now refs #160 rather than closing it, until the #151/#153/#177 routes are added. `tests/test_authorization_matrix.py` passes 127. Student review of this follow-up: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Integration follow-up (2026-12-03, Claude): after #177 merged, added `GET /auth/session` to the matrix as "any signed-in role", with checks that each role reads only its own session and nothing is written. `tests/test_authorization_matrix.py` passes 131. Student review of this follow-up: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+- Integration follow-up (2026-12-04, Claude): after #185 merged, the inventory check failed, as designed, because the four #151 operations were missing. They are now in `MATRIX` and `SUCCESS`. Staff move a Preparing order to Ready, and the customer cancels a Pending order, both as real transitions. Unassigned restaurants, other roles and inactive customers are refused with no store changes. `tests/test_authorization_matrix.py` passes 154. Student review of this follow-up: pending.
+
+- Merge integration (PR #180, 2026-12-04, ChatGPT): reconciled the concurrent additions to docs/PROVENANCE.md, retaining both entries 105 and 106. No application logic changed during conflict resolution. Verified both source additions were preserved; student review pending.
+
 ### Entry 110: Stop hung CI test runs early with a stack dump
 
 - Student(s): Sreeram Nara (`SreeramNara`).
@@ -1455,5 +1503,7 @@ its pending-auth and local-only status.
 - Purpose: Several CI runs (#174, #176, #180 on 2026-12-02/03) hung for hours at the start of the first non-browser test file, right after the browser tests. The hang never reproduced locally (two full runs on the same commit passed in about 70 s).
 - Influence: Claude added pytest's built-in `faulthandler_timeout=120` with `faulthandler_exit_on_timeout`, so a stuck test prints every thread's stack and ends pytest, and set a 15-minute step timeout as a backstop. Test code and behaviour are unchanged.
 - Validation: A deliberately sleeping test with `-o faulthandler_timeout=3 -o faulthandler_exit_on_timeout=true` printed the stack dump and exited with status 1 after 3 s. The repository suite with the same options passes locally. The root cause of the hang is still unknown; the dump from the next occurrence should identify it.
-- PR or commit: Branch `ci/test-hang-timeout`.
+- PR or commit: [PR #184](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/184), branch `ci/test-hang-timeout`.
 - Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+
+- Merge integration (PR #184, 2026-12-04, ChatGPT, AI-GENERATED): reconciled the concurrent provenance additions using the latest main as the baseline; preserved all existing entries and the three previously recorded student review updates, and added entry 110. Verified that only the intended CI workflow and testing documentation changes were carried forward. Student review and combined CI verification pending.

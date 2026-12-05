@@ -11,7 +11,7 @@ from app.repositories.cart import CartRepository
 from app.repositories.customer import CustomerRepository
 from app.repositories.order import OrderRepository
 from app.schemas.customer import Principal
-from app.schemas.order import CheckoutReceipt, CheckoutRequest, CheckoutResponse
+from app.schemas.order import CheckoutRequest, CheckoutResponse
 from app.schemas.restaurant import ErrorResponse
 from app.services.catalog import RestaurantCatalog
 from app.services.checkout import CartNotFound, CheckoutConflict, CheckoutDataError, CheckoutService
@@ -39,7 +39,7 @@ def get_checkout_service() -> CheckoutService[Principal]:
                  500: {"model": ErrorResponse, "description": "Authentication, customer or checkout data unavailable"},
              })
 def checkout(request: CheckoutRequest, principal: ActiveCustomer, response: Response,
-             service: Annotated[CheckoutService[Principal], Depends(get_checkout_service)]) -> CheckoutReceipt:
+             service: Annotated[CheckoutService[Principal], Depends(get_checkout_service)]) -> CheckoutResponse:
     """Purchase at current menu prices, or replay the receipt for the same cart ID and revision.
 
     If cart_reset_pending is true, the order is saved. Repeat the original request to finish the reset.
@@ -58,4 +58,4 @@ def checkout(request: CheckoutRequest, principal: ActiveCustomer, response: Resp
         raise HTTPException(500, "Checkout data is unavailable") from None
     if not result.created:
         response.status_code = status.HTTP_200_OK
-    return result.response
+    return CheckoutResponse.of(result.response)

@@ -25,12 +25,25 @@ def _order(order_id, status, restaurant_id, restaurant_name, item_id, item_name,
             "subtotal": total, "total": total}
 
 
+# A saved Picked Up or Delivered order always carries its matching delivery (#152).
+_DELIVERY = {"picked_up": "en_route", "delivered": "delivered"}
+
+
+def _with_delivery(record):
+    stage = _DELIVERY.get(record["status"])
+    if stage is None:
+        return record
+    return {**record, "delivery": {"id": f"delivery-{record['id']}", "status": stage,
+                                   "driver": {"id": "driver-001", "name": "Sam Patel"}}}
+
+
 ORDERS = [
     _order("o1", "delivered", "restaurant-001", "Cedar Bowl (old name)", "item-001", "Veg bowl", 2, "12.50"),
     _order("o2", "delivered", "restaurant-002", "Harbour Slice", "item-003", "Margherita", 1, "15.00"),
     _order("o3", "cancelled", "restaurant-002", "Harbour Slice", "item-004", "Penne", 4, "13.50"),
     _order("o4", "picked_up", "restaurant-001", "Cedar Bowl", "item-001", "Vegetable bowl", 1, "12.50"),
 ]
+ORDERS = [_with_delivery(order) for order in ORDERS]
 
 
 def _rows(page, table_id):
@@ -77,6 +90,7 @@ def test_finishing_a_delivery_shows_up_after_refresh(page, live_server, staff_br
 
     orders = json.loads(m2_store_paths["orders"].read_text())
     orders[3]["status"] = "delivered"  # o4 finishes: +12.50 for restaurant-001
+    orders[3]["delivery"]["status"] = "delivered"
     m2_store_paths["orders"].write_text(json.dumps(orders), encoding="utf-8")
     page.get_by_role("button", name="Refresh reports").click()
 

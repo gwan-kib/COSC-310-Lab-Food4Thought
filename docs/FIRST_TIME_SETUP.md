@@ -178,7 +178,7 @@ Open [My account](http://127.0.0.1:8000/app/account.html). Under **Sign in**, cl
 
 Use **Create a customer account** and an unused email when rehearsing signup. To switch away from the demo customer account, click **Sign out of this tab**.
 
-The first run creates the ignored `.demo-data/` directory and generates local passwords. Stop the demo with `Ctrl+C` and run the same command to reuse its accounts, carts and orders. Use `--port 8001` to choose another local port. The demo listens only on `127.0.0.1`.
+The first run creates the ignored `.demo-data/` directory, generates local passwords and seeds six sample orders for the demo customer ([M3 demo data](milestone3/DEMO_DATA.md)). To start over, stop the demo and delete `.demo-data/`. Stop the demo with `Ctrl+C` and run the same command to reuse its accounts, carts and orders. Use `--port 8001` to choose another local port. The demo listens only on `127.0.0.1`.
 
 The account stores hold password hashes. `.demo-data/passwords.json` holds the local preset values in customer, manager, administrator order so the form can fill them in. If a demo account’s password changes, update its preset to match and restart the demo. Keep this directory private and use the presets only with demo data. Start the regular app with the Uvicorn command in step 7 for ordinary development.
 
@@ -225,7 +225,9 @@ The order repository resolves `ORDERS_DATA_PATH` when constructed. Its default
 is the included `data/orders.json`, initially an empty JSON array. For manual
 repository experiments, copy that file to a writable temporary directory and
 set `ORDERS_DATA_PATH` to the copy. A configured missing or invalid file is a
-storage error. The focused checkout tests select their own disposable files:
+storage error. Deliveries (#152) are stored inside their order in the same file.
+The driver roster, `data/drivers.json` (`DRIVERS_DATA_PATH`), is only read, so it
+needs no copy. The focused checkout tests select their own disposable files:
 `python -m pytest -q tests/test_order_repository.py tests/test_checkout_service.py tests/test_checkout_api.py`.
 
 To try checkout in `/docs`, use the disposable stores below and authorize as an active

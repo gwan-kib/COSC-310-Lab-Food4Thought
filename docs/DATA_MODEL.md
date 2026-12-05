@@ -11,7 +11,9 @@ The [M1 contract](M1_API_CONTRACT.md#persistence-and-layer-boundaries) describes
 | Restaurant/menu | Implemented `data/restaurants.json`, `RESTAURANTS_DATA_PATH` | Existing repository; Thomas owns #94 availability extension; JSON array of complete restaurant records |
 | Customer | Implemented `data/customers.json`, `CUSTOMERS_DATA_PATH` (`app/repositories/customer.py`, #79–#82) | Sreeram; JSON array of public profile fields plus private password hash and server-owned customer role |
 | Cart | Implemented `data/carts.json`, `CARTS_DATA_PATH` (`app/repositories/cart.py`, #85/#86) | Sreeram; JSON array of `CartRecord` objects |
-| Order | Implemented `data/orders.json`, `ORDERS_DATA_PATH` | Thomas owns the JSON order array. Each checked-out cart revision has one purchase snapshot. |
+| Order | Implemented `data/orders.json`, `ORDERS_DATA_PATH` | Thomas owns the JSON order array. Each checked-out cart revision has one purchase snapshot. Since #152 a fulfillment update replaces one order's `status`/`delivery` in a single atomic write and never changes the purchase snapshot |
+| Delivery | Nested optional `delivery` inside its order in `data/orders.json` (#152) | Sreeram; `id`, `status` (`pending`, `driver_assigned`, `en_route`, `delivered`) and, once assigned, the saved `driver` `{id, name}`. The order and delivery states must agree (M3 workflow contract) or the store is treated as corrupt |
+| Driver roster | Implemented read-only `data/drivers.json`, `DRIVERS_DATA_PATH` (`app/repositories/driver.py`, #152) | Sreeram; JSON array of `{id, name}` demo drivers with unique IDs; no credentials |
 | Staff account | Implemented `data/staff.json`, `STAFF_DATA_PATH` (`app/repositories/staff.py`, #107) | Sreeram (#78); provisioned restaurant users and administrators: `id`, `name`, `email`, `role`, `restaurant_ids`, Argon2id `password_hash` |
 | Session | Implemented `data/sessions.json`, `SESSIONS_DATA_PATH` (#80) | Sreeram (#78); `token_sha256`, `account_id`, `account_type`, `issued_at`, `expires_at`; never the token itself |
 

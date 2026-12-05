@@ -20,6 +20,10 @@ CONTRACT_NO_VALIDATION_ERROR_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
         ("get", "/restaurants/{restaurant_id}/orders"),
         ("get", "/restaurants/{restaurant_id}/orders/{order_id}"),
         ("delete", "/customers/me/cart/items/{item_id}"),
+        # M3 delivery routes without a body (#152).
+        ("get", "/restaurants/{restaurant_id}/drivers"),
+        ("post", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"),
+        ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"),
     }
 )
 
