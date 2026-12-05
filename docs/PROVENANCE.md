@@ -1518,4 +1518,4 @@ its pending-auth and local-only status.
 - Influence: Claude split the test step in two. API, service and contract tests run first; the browser tests (which start a live server and Playwright in-process) run in their own pytest process. Each step has a 10-minute limit and keeps the stack-dump options. No test code changed.
 - Validation: both commands pass locally on the same commit. Every local hang-free run already used separate processes. The root cause inside anyio/Playwright is not proven; the split removes the only ordering in which the hang has appeared, and the dump options stay in place to catch any repeat.
 - PR or commit: Branch `ci/separate-browser-process`.
-- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this change.
+- Student review status: Sreeram Nara reported on 2026-12-04 that he has read this change and can explain it. This is his own statement, not an agent check.
