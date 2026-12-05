@@ -1493,3 +1493,17 @@ its pending-auth and local-only status.
 - Integration follow-up (2026-12-04, Claude): after #185 merged, the inventory check failed, as designed, because the four #151 operations were missing. They are now in `MATRIX` and `SUCCESS`. Staff move a Preparing order to Ready, and the customer cancels a Pending order, both as real transitions. Unassigned restaurants, other roles and inactive customers are refused with no store changes. `tests/test_authorization_matrix.py` passes 154. Student review of this follow-up: pending.
 
 - Merge integration (PR #180, 2026-12-04, ChatGPT): reconciled the concurrent additions to docs/PROVENANCE.md, retaining both entries 105 and 106. No application logic changed during conflict resolution. Verified both source additions were preserved; student review pending.
+
+### Entry 110: Stop hung CI test runs early with a stack dump
+
+- Student(s): Sreeram Nara (`SreeramNara`).
+- Artifact: the test step in `.github/workflows/ci.yml` and the CI note in `docs/TESTING.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Several CI runs (#174, #176, #180 on 2026-12-02/03) hung for hours at the start of the first non-browser test file, right after the browser tests. The hang never reproduced locally (two full runs on the same commit passed in about 70 s).
+- Influence: Claude added pytest's built-in `faulthandler_timeout=120` with `faulthandler_exit_on_timeout`, so a stuck test prints every thread's stack and ends pytest, and set a 15-minute step timeout as a backstop. Test code and behaviour are unchanged.
+- Validation: A deliberately sleeping test with `-o faulthandler_timeout=3 -o faulthandler_exit_on_timeout=true` printed the stack dump and exited with status 1 after 3 s. The repository suite with the same options passes locally. The root cause of the hang is still unknown; the dump from the next occurrence should identify it.
+- PR or commit: [PR #184](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/184), branch `ci/test-hang-timeout`.
+- Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+
+- Merge integration (PR #184, 2026-12-04, ChatGPT, AI-GENERATED): reconciled the concurrent provenance additions using the latest main as the baseline; preserved all existing entries and the three previously recorded student review updates, and added entry 110. Verified that only the intended CI workflow and testing documentation changes were carried forward. Student review and combined CI verification pending.
