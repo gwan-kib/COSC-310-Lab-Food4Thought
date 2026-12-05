@@ -1,0 +1,185 @@
+"""Drive the actual staff queue against isolated storage, including recovery and access."""
+import json
+import os
+
+import pytest
+
+if os.environ.get("REQUIRE_BROWSER_TESTS") != "1":
+    pytest.importorskip("playwright.sync_api")
+
+from playwright.sync_api import expect
+
+from tests.browser.test_menu_editor_browser import sign_in
+from tests.browser.test_my_orders_browser import _order
+
+PAGE = "/app/staff-orders.html?id=restaurant-001"
+API = "/restaurants/restaurant-001/orders"
+
+
+def seed(paths, *orders):
+    paths["orders"].write_text(json.dumps(list(orders)), encoding="utf-8")
+
+
+def open_queue(page, live_server, auth_accounts):
+    sign_in(page, live_server, auth_accounts.accounts["restaurant_user"], staff=True)
+    page.get_by_role("link", name="Manage orders").click()
+    expect(page).to_have_url(live_server + PAGE)
+    expect(page.locator("#staff-order-queue")).to_be_visible()
+
+
+def row(page, order_id):
+    return page.locator(f'.staff-order-card[data-order-id="{order_id}"]')
+
+
+def stored(paths, order_id):
+    return next(o for o in json.loads(paths["orders"].read_text()) if o["id"] == order_id)
+
+
+def test_staff_full_workflow_and_cancel(page, browser, live_server, auth_accounts, m2_store_paths):
+    foreign = _order("foreign", "ready")
+    foreign["restaurant_id"] = "restaurant-002"
+    seed(m2_store_paths, _order("fulfill", "pending"), _order("cancel", "pending"), foreign)
+    open_queue(page, live_server, auth_accounts)
+    order = row(page, "fulfill")
+    expect(row(page, "foreign")).to_have_count(0)
+    expect(order.get_by_role("button", name="Create delivery")).to_have_count(0)
+    for button, status, label in (
+        ("Confirm order", "confirmed", "Confirmed"),
+        ("Start preparing", "preparing", "Preparing"),
+        ("Mark ready", "ready", "Ready"),
+    ):
+        order.get_by_role("button", name=button).click()
+        expect(order.locator(".order-status")).to_have_text(label)
+        assert stored(m2_store_paths, "fulfill")["status"] == status
+    expect(order.get_by_role("button", name="Cancel order")).to_have_count(0)
+    order.get_by_role("button", name="Create delivery").click()
+    expect(order.locator(".staff-delivery-status")).to_have_text("Delivery: Pending")
+    expect(order.get_by_role("button", name="Assign driver")).to_be_disabled()
+    expect(order.get_by_role("button", name="Mark picked up")).to_have_count(0)
+    order.get_by_role("combobox").select_option("driver-001")
+    order.get_by_role("button", name="Assign driver").click()
+    expect(order).to_contain_text("Driver: Sam Patel")
+    order.get_by_role("button", name="Mark picked up").click()
+    expect(order.locator(".order-status")).to_have_text("Picked Up")
+    assert stored(m2_store_paths, "fulfill")["delivery"]["status"] == "en_route"
+
+    with browser.new_context() as context:
+        customer = context.new_page()
+        sign_in(customer, live_server, auth_accounts.accounts["customer_a"], staff=False)
+        customer.goto(live_server + "/app/orders.html#/orders/fulfill")
+        expect(customer.locator("#detail-status")).to_have_text("Out for delivery")
+        order.get_by_role("button", name="Mark delivered").click()
+        expect(page.locator("#staff-past-orders").locator('[data-order-id="fulfill"]')).to_be_visible()
+        expect(order.locator(".order-status")).to_have_text("Delivered")
+        customer.reload()
+        expect(customer.locator("#detail-status")).to_have_text("Delivered")
+        expect(customer.locator("#detail-total")).to_have_text("$25.00")
+    completed = stored(m2_store_paths, "fulfill")
+    assert completed["delivery"]["status"] == "delivered"
+    assert completed["delivery"]["driver"]["id"] == "driver-001"
+    assert completed["total"] == "25.00"
+    expect(order.get_by_role("button")).to_have_count(0)
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    row(page, "cancel").get_by_role("button", name="Cancel order").click()
+    assert stored(m2_store_paths, "cancel")["status"] == "pending"
+    page.once("dialog", lambda dialog: dialog.accept())
+    row(page, "cancel").get_by_role("button", name="Cancel order").click()
+    expect(page.locator("#staff-past-orders").locator('[data-order-id="cancel"]')).to_be_visible()
+    assert stored(m2_store_paths, "cancel")["status"] == "cancelled"
+    expect(page.locator("#staff-active-empty")).to_have_text("No active orders.")
+    page.reload()
+    expect(row(page, "fulfill").locator(".order-status")).to_have_text("Delivered")
+    assert page.page_errors == []
+
+
+def test_stale_cancel_conflict_refreshes_queue(page, live_server, auth_accounts, m2_store_paths):
+    seed(m2_store_paths, _order("stale", "confirmed"))
+    open_queue(page, live_server, auth_accounts)
+    token = page.evaluate("sessionStorage.getItem('food4thought.staff.token')")
+    response = page.request.patch(live_server + API + "/stale/status",
+                                  headers={"Authorization": f"Bearer {token}"},
+                                  data={"status": "preparing"})
+    assert response.status == 200
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(lambda r: r.request.method == "PATCH" and r.url.endswith("/stale/status")) as attempt:
+        row(page, "stale").get_by_role("button", name="Cancel order").click()
+    assert attempt.value.status == 409
+    expect(row(page, "stale").locator(".order-status")).to_have_text("Preparing")
+    expect(row(page, "stale").get_by_role("button", name="Cancel order")).to_have_count(0)
+    expect(page.locator("#staff-orders-feedback")).to_contain_text("check the current status")
+    assert stored(m2_store_paths, "stale")["status"] == "preparing"
+
+
+def test_uncertain_write_and_failed_refresh_never_restore_stale_actions(
+    page, live_server, auth_accounts, m2_store_paths
+):
+    seed(m2_store_paths, _order("uncertain", "ready"))
+    open_queue(page, live_server, auth_accounts)
+    writes = []
+
+    def lose_delivery(route):
+        writes.append(route.request.method)
+        assert route.fetch().status == 201
+        route.fulfill(status=504, body="Gateway Timeout")
+
+    page.route("**/orders/uncertain/delivery", lose_delivery, times=1)
+    page.route("**/restaurants/restaurant-001/orders",
+               lambda route: route.fulfill(status=503, body="Unavailable"), times=1)
+    row(page, "uncertain").get_by_role("button", name="Create delivery").click()
+    expect(page.locator("#staff-orders-feedback")).to_contain_text("Could not confirm")
+    expect(page.locator("#staff-orders-load")).to_contain_text("Could not load orders")
+    expect(row(page, "uncertain")).to_have_count(0)
+    expect(page.get_by_role("button", name="Refresh orders")).to_be_enabled()
+    page.get_by_role("button", name="Refresh orders").click()
+    expect(row(page, "uncertain").locator(".staff-delivery-status")).to_have_text("Delivery: Pending")
+    expect(row(page, "uncertain").get_by_role("button", name="Create delivery")).to_have_count(0)
+    assert writes == ["POST"]
+    assert stored(m2_store_paths, "uncertain")["delivery"]["status"] == "pending"
+
+
+def test_revoked_assignment_clears_order_data(page, live_server, auth_accounts, m2_store_paths):
+    seed(m2_store_paths, _order("protected", "pending"))
+    open_queue(page, live_server, auth_accounts)
+    expect(row(page, "protected")).to_contain_text("7 Saved Address Lane")
+    staff_path = m2_store_paths["staff"]
+    records = json.loads(staff_path.read_text())
+    next(r for r in records if r["role"] == "restaurant_user")["restaurant_ids"] = []
+    staff_path.write_text(json.dumps(records), encoding="utf-8")
+    with page.expect_response(lambda r: r.request.method == "PATCH" and r.url.endswith("/protected/status")) as denied:
+        row(page, "protected").get_by_role("button", name="Confirm order").click()
+    assert denied.value.status == 403
+    expect(page.locator("#staff-orders-access")).to_contain_text("Operation not permitted")
+    expect(page.locator("#staff-order-queue")).to_be_hidden()
+    expect(row(page, "protected")).to_have_count(0)
+    assert stored(m2_store_paths, "protected")["status"] == "pending"
+
+
+@pytest.mark.parametrize("role", ["signed_out", "customer_a", "administrator", "restaurant_user"])
+def test_wrong_scope_or_role_cannot_read_queue(page, live_server, auth_accounts, m2_store_paths, role):
+    seed(m2_store_paths, _order("protected", "pending"))
+    if role != "signed_out":
+        sign_in(page, live_server, auth_accounts.accounts[role], staff=role != "customer_a")
+    requests = []
+    page.on("request", lambda request: requests.append(request.url) if "/restaurants/" in request.url and request.url.endswith("/orders") else None)
+    target = PAGE.replace("restaurant-001", "restaurant-002") if role == "restaurant_user" else PAGE
+    page.goto(live_server + target)
+    expect(page.locator("#staff-orders-access")).to_contain_text("Sign in as a manager assigned")
+    expect(page.locator("#staff-order-queue")).to_be_hidden()
+    expect(row(page, "protected")).to_have_count(0)
+    assert requests == []
+    assert page.page_errors == []
+
+
+def test_driver_roster_failure_preserves_other_actions(page, live_server, auth_accounts, m2_store_paths):
+    delivery = _order("dispatch", "ready")
+    delivery["delivery"] = {"id": "delivery-dispatch", "status": "pending"}
+    seed(m2_store_paths, delivery, _order("other", "pending"))
+    page.route("**/restaurants/restaurant-001/drivers",
+               lambda route: route.fulfill(status=503, body="Unavailable"), times=1)
+    open_queue(page, live_server, auth_accounts)
+    expect(row(page, "dispatch")).to_contain_text("Could not load drivers")
+    expect(row(page, "dispatch").get_by_role("button", name="Assign driver")).to_have_count(0)
+    expect(row(page, "other").get_by_role("button", name="Confirm order")).to_be_enabled()
+    page.get_by_role("button", name="Refresh orders").click()
+    expect(row(page, "dispatch").get_by_role("combobox")).to_be_visible()
+    expect(row(page, "dispatch").get_by_role("button", name="Assign driver")).to_be_disabled()

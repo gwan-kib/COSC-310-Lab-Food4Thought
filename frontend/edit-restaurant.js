@@ -12,6 +12,7 @@ const editStatus = document.getElementById("edit-status");
 const editErrors = document.getElementById("edit-errors");
 const returnLink = document.getElementById("return-link");
 const retryLoad = document.getElementById("retry-load");
+const ordersLink = document.getElementById("manage-orders-link");
 const menuPanel = document.getElementById("menu-management");
 const menuList = document.getElementById("management-menu");
 const menuFeedback = document.getElementById("availability-feedback");
@@ -39,6 +40,8 @@ let denied = "";
 function updateAccess() {
   const restriction = denied || staffRestriction("restaurant_user", requestedId);
   accessFeedback.textContent = restriction;
+  ordersLink.hidden = Boolean(restriction) || !original || !requestedId;
+  if (!ordersLink.hidden) ordersLink.href = "staff-orders.html?id=" + encodeURIComponent(requestedId);
   editFields.disabled = Boolean(restriction) || !original || saving;
   if (restriction) {
     addItem.hidden = true;

@@ -1677,3 +1677,13 @@ its pending-auth and local-only status.
 - Review follow-up for [PR #191](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/191): OpenAI Codex updated the staff menu editor and added two Chromium regressions. Both tests failed before the fix because a stale row became editable. Both passed after the fix. One commits an availability change and replaces its response with a 504. The other uses two signed-in manager tabs and receives a real 404 when the second tab tries to remove the same item. The walkthrough provided in chat covered staff authorization, cart recovery, saved receipts, and these two browser cases.
 
 - Merge integration (PR #191, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled current main after PR #190, retaining both delivery and menu-removal provenance records and combining the authorization and OpenAPI test entries. Verification: static three-way merge and diff inspection; integrated CI and Docker smoke results pending at commit creation.
+
+### Staff order and delivery management (#155)
+
+- Responsible student: Gwantana Kiboigo (`gwan-kib`), issue assignee. Student walkthrough and independent peer review pending.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: implement the browser fulfillment workflow specified in #155 using the already merged #148/#151/#152/#153 API contract.
+- Influence: generated the staff queue, navigation, state-based actions, refresh and error handling, isolated Chromium regression tests and documentation. Chose a separate page linked from the existing restaurant editor to avoid adding fulfillment requests to menu editing or changing backend behavior.
+- Verification: AI-assisted source review; hosted CI/browser and Docker verification to be recorded in the PR when available. No independent local browser execution claimed.
+- Review focus: access denial clears sensitive order data; no mutation is automatically retried; uncertain or rejected mutations force a fresh queue read and failed refresh hides stale actions.
