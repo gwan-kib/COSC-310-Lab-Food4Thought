@@ -1508,7 +1508,7 @@ its pending-auth and local-only status.
 
 - Merge integration (PR #184, 2026-12-04, ChatGPT, AI-GENERATED): reconciled the concurrent provenance additions using the latest main as the baseline; preserved all existing entries and the three previously recorded student review updates, and added entry 110. Verified that only the intended CI workflow and testing documentation changes were carried forward. Student review and combined CI verification pending.
 
-### Entry 111: Cancel Order on My Orders (#154)
+### Entry 117: Cancel Order on My Orders (#154)
 
 - Student(s): Sreeram Nara (`SreeramNara`), assignee of #154.
 - Artifact: the cancel controls in `frontend/orders.js`, `frontend/orders.html` and `frontend/styles.css`, the README feature line, and `tests/browser/test_cancel_order_browser.py`.
