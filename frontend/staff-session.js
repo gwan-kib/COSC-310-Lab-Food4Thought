@@ -77,7 +77,7 @@ export function staffRestriction(requiredRole, restaurantId = null) {
   if (role !== requiredRole) {
     return requiredRole === "administrator"
       ? "Only an administrator can create restaurants."
-      : "Only a restaurant manager can change restaurant details and availability.";
+      : "Only a restaurant manager can change restaurant details and menu items.";
   }
   if (role === "administrator") return "";
   const ids = staffAssignments();
