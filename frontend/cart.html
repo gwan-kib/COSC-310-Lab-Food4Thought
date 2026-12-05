@@ -37,8 +37,10 @@ Accessible form controls and status messages keep cart changes and recovery expl
         </div>
         <div class="panel order-summary">
           <h2 class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#receipt_long"></use></svg> Order summary</h2>
+          <p id="delivery-destination" hidden>Delivery address<br><strong id="delivery-address" role="status"></strong></p>
           <p class="cart-summary">Subtotal <strong id="cart-subtotal"></strong></p>
           <p class="cart-summary cart-total">Total <strong id="cart-total"></strong></p>
+          <p id="total-change" role="status" hidden></p>
           <p class="account-note">Menu prices are confirmed at checkout. Total excludes tax and fees.</p>
           <div class="cart-toolbar">
             <button id="clear-cart" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#remove_shopping_cart"></use></svg> Clear cart</button>
