@@ -217,7 +217,8 @@ def test_real_checkout_and_cancellation_preserve_saved_purchase_after_reload(cli
         for path, headers in [(QUEUE, manager), (MINE, owner)]:
             assert fresh.get(path, headers=headers).json() == [expected]
             assert fresh.get(f"{path}/{order_id}", headers=headers).json() == expected
-        assert fresh.post("/customers/me/checkout", headers=owner, json=attempt).json()["order"] == expected
+        replay = fresh.post("/customers/me/checkout", headers=owner, json=attempt)
+        assert (replay.status_code, replay.json()) == (200, {"order": expected, "cart_reset_pending": False})
 
 
 def test_preparation_and_cancellation_have_one_winner(client, seed, auth_accounts):

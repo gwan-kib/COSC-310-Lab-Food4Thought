@@ -71,6 +71,7 @@ def test_reprice_snapshot_save_and_clear_only_purchased_revision(example):
     cart = example.carts.carts["buyer"]
     assert (cart.id, cart.revision, cart.restaurant_id, cart.items) == ("cart", 6, None, [])
     example.catalog.items.clear()
+    example.catalog.restaurants.clear()
     example.customer.delivery_address = "Unit 10"
     replay = example.checkout()
     assert not replay.created and replay.response == result.response
@@ -152,6 +153,7 @@ def test_failed_or_uncertain_save_keeps_cart_and_retry_checks_disk(example, monk
     ("empty", CheckoutConflict, "Cart is empty"),
     ("unavailable", CheckoutConflict, "Menu item is unavailable"),
     ("missing_parent", CheckoutDataError, "Checkout data is unavailable"),
+    ("mismatched_parent", CheckoutDataError, "Checkout data is unavailable"),
     ("missing_item", CheckoutDataError, "Checkout data is unavailable"),
     ("quantity", CheckoutDataError, "Checkout data is unavailable"),
 ])
@@ -170,6 +172,9 @@ def test_rejection_preserves_cart_and_orders(example, problem, error, detail):
         example.catalog.items["cafe", "s"].available = False
     elif problem == "missing_parent":
         example.catalog.restaurants.clear()
+    elif problem == "mismatched_parent":
+        parent = example.catalog.restaurants["cafe"]
+        example.catalog.restaurants["cafe"] = parent.model_copy(update={"id": "other"})
     elif problem == "missing_item":
         example.catalog.items.clear()
     else:

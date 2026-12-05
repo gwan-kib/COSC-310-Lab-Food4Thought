@@ -1507,3 +1507,13 @@ its pending-auth and local-only status.
 - Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
 
 - Merge integration (PR #184, 2026-12-04, ChatGPT, AI-GENERATED): reconciled the concurrent provenance additions using the latest main as the baseline; preserved all existing entries and the three previously recorded student review updates, and added entry 110. Verified that only the intended CI workflow and testing documentation changes were carried forward. Student review and combined CI verification pending.
+
+### Checkout validation, persistence and retry (#149)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Artifacts: `frontend/cart.html`, `frontend/cart.js`, checkout browser, service, repository, API and cancellation-replay tests, README and testing guide.
+- Purpose and influence: Thomas confirmed the address requirement, continued access to Remove and receipt recovery, and the old/new server-total notice. Codex implemented the cart controls and wrote the regression tests. A separate Codex review exercised retries that could still create a purchase, a cart filled by another tab, and an interrupted removal.
+- Validation: Chromium reproduced the checkout and retry failures before their fixes. Isolated API and repository checks exercised failed order saves, conditional cart resets, missing restaurant data and real cancellation followed by checkout replay. The cancelled receipt retained the original purchase fields.
+- Code and review: [Issue #149](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/149), branch `feature/149-checkout-reliability`. Student walkthrough and peer review pending.
