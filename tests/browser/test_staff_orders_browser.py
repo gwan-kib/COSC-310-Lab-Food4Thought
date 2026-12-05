@@ -198,3 +198,5 @@ def test_successful_write_with_failed_reload_requires_refresh(page, live_server,
     page.get_by_role("button", name="Refresh orders").click()
     expect(row(page, "saved").locator(".order-status")).to_have_text("Confirmed")
     expect(row(page, "saved").get_by_role("button", name="Confirm order")).to_have_count(0)
+
+    expect(page.locator("#staff-orders-feedback")).to_be_empty()

@@ -221,7 +221,7 @@ async function reload() {
   const ticket = ++generation;
   const token = staffToken();
   try {
-    await readQueue(ticket, token);
+    if (await readQueue(ticket, token) && current(ticket, token)) setStatus(feedback, "");
   } finally {
     if (ticket === generation) {
       busy = false;
@@ -273,7 +273,7 @@ async function mutate(order, suffix, method, payload) {
 }
 
 refresh.addEventListener("click", reload);
-// A restored page may contain a queue older than another tab\u2019s updates.
+// A restored page may contain a queue older than another tab's updates.
 window.addEventListener("pageshow", event => { if (event.persisted) reload(); });
 window.addEventListener("sessionchange", () => {
   ++generation;
