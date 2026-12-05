@@ -1653,10 +1653,12 @@ its pending-auth and local-only status.
 
 ### Menu item removal (#159)
 
-- Responsible student: Thomas (`@Tc2006415`), issue owner. Student walkthrough and peer review are pending.
+- Responsible student: Thomas (`@Tc2006415`), issue owner. Thomas’s personal walkthrough confirmation is pending. Gwan requested changes in PR #191.
 - Label: `AI-GENERATED`
 - AI tool: OpenAI Codex.
 - Purpose and influence: The user confirmed how Remove differs from temporary unavailability. Codex implemented the manager action, stored lifecycle flag and catalog projections, and wrote the tests and documentation.
 - Artifacts: restaurant API, schema and services, staff menu editor, authorization and OpenAPI contracts, checkout and browser regression tests, README and affected guides.
 - Validation: Before implementation, the two API regressions returned 405 and Chromium could not find Remove. Isolated tests exercised the assigned manager's removal, stale cart rejection with unchanged storage, receipt history and detail, and receipt replay. Chromium exercised the separate availability and removal controls. Two additional failing browser checks guided integration with #169’s recovery UI for unconfirmed edits and removals.
 - Code: [Issue #159](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/159), branch `feature/159-menu-deactivation`.
+
+- Review follow-up for [PR #191](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/191): OpenAI Codex updated the staff menu editor and added two Chromium regressions. Both tests failed before the fix because a stale row became editable. Both passed after the fix. One commits an availability change and replaces its response with a 504. The other uses two signed-in manager tabs and receives a real 404 when the second tab tries to remove the same item. The walkthrough provided in chat covered staff authorization, cart recovery, saved receipts, and these two browser cases.

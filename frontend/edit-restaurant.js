@@ -1,7 +1,5 @@
-// Load Food4Thought's selected restaurant through the API and send only changed
-// fields with PATCH. Compare against values displayed by the form controls, preserve
-// edits on failures, and show saved menu items returned by staff POST/PATCH requests.
-// The backend decides whether the signed-in staff member may change the restaurant.
+// Manage the selected restaurant and its menu through the staff API. Preserve drafts
+// and lock stale controls until a reload retrieves the saved menu.
 
 import { requestJson } from "./api-client.js";
 import { managementError, staffRequest, staffRestriction } from "./staff-session.js";
@@ -246,8 +244,8 @@ itemDialog.addEventListener("cancel", event => {
   if (closeItem.disabled) event.preventDefault();
 });
 
-function showMenuRecovery() {
-  menuRecovery.textContent = "A menu change could not be confirmed. Reload this page and check the saved menu before retrying.";
+function showMenuRecovery(message = "A menu change could not be confirmed. Reload this page and check the saved menu before retrying.") {
+  menuRecovery.textContent = message;
   menuRecovery.hidden = false;
 }
 
@@ -362,6 +360,7 @@ function renderMenuItem(menuItem, readOnly) {
       const response = await staffRequest(menuPath + "/items/" + encodeURIComponent(menuItem.id), {
         method: "PATCH", payload: { available: !menuItem.available },
       });
+      if (response.status >= 500) throw new Error(uncertain);
       if (!response.ok) {
         setStatus(menuFeedback, managementError(response.status, response.body), "error");
         recordDenial(response.status);
@@ -379,6 +378,7 @@ function renderMenuItem(menuItem, readOnly) {
     } catch {
       // A write may have reached the server before the response failed.
       setStatus(menuFeedback, uncertain, "error");
+      showMenuRecovery();
     }
   });
   remove.addEventListener("click", async () => {
@@ -393,6 +393,9 @@ function renderMenuItem(menuItem, readOnly) {
         row.remove();
         addItem.focus();
         setStatus(menuFeedback, menuItem.name + " removed from the menu.", "success");
+      } else if (response.status === 404) {
+        setStatus(menuFeedback, menuItem.name + " is no longer on this menu.", "error");
+        showMenuRecovery("Reload this page to see the current menu before making changes to this item.");
       } else if (!response.ok && response.status < 500) {
         setStatus(menuFeedback, managementError(response.status, response.body), "error");
         recordDenial(response.status);

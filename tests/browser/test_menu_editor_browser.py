@@ -1,4 +1,4 @@
-"""Exercise the assigned manager's menu editor and the prices customers see.
+"""Exercise the assigned manager's menu editor and the prices customers see, including recovery from uncertain or stale writes.
 Chromium drives the real staff and customer screens against per-test JSON stores.
 """
 
@@ -306,4 +306,55 @@ def test_lost_remove_response_locks_row_until_reload(page, live_server, auth_acc
     expect(page.locator("#menu-recovery")).to_contain_text("reload", ignore_case=True)
     page.reload()
     expect(page.get_by_role("button", name="Edit Chicken udon")).to_be_enabled()
+    expect(remove).to_have_count(0)
+
+
+def test_availability_gateway_timeout_locks_row_until_reload(page, live_server, auth_accounts):
+    sign_in(page, live_server, auth_accounts.accounts["restaurant_user"], staff=True)
+
+    def timeout_after_patch(route):
+        assert route.request.method == "PATCH"
+        assert route.fetch().status == 200
+        route.fulfill(status=504, body="Gateway Timeout")
+
+    page.route("**/menu/items/item-001", timeout_after_patch, times=1)
+    toggle = page.get_by_role("button", name="Mark unavailable for Vegetable bowl")
+    with page.expect_response(lambda r: r.request.method == "PATCH" and r.status == 504):
+        toggle.click()
+    expect(page.get_by_role("button", name="Edit Vegetable bowl")).to_be_disabled()
+    expect(toggle).to_be_disabled()
+    expect(page.get_by_role("button", name="Remove Vegetable bowl")).to_be_disabled()
+    page.get_by_role("button", name="Mark unavailable for Chicken udon").click()
+    expect(page.locator("#availability-feedback")).to_have_text("Availability saved.")
+    expect(page.locator("#menu-recovery")).to_be_visible()
+    expect(page.locator("#menu-recovery")).to_contain_text("reload", ignore_case=True)
+    page.reload()
+    expect(page.get_by_role("button", name="Mark available for Vegetable bowl")).to_be_enabled()
+    expect(page.get_by_role("button", name="Remove Vegetable bowl")).to_be_enabled()
+    expect(page.locator("#menu-recovery")).to_be_hidden()
+
+
+def test_stale_remove_requires_fresh_menu_in_second_tab(page, live_server, auth_accounts):
+    account = auth_accounts.accounts["restaurant_user"]
+    sign_in(page, live_server, account, staff=True)
+    second = page.context.new_page()
+    sign_in(second, live_server, account, staff=True)
+    remove = second.get_by_role("button", name="Remove Vegetable bowl")
+    expect(remove).to_be_enabled()
+    for tab in (page, second):
+        tab.once("dialog", lambda dialog: dialog.accept())
+
+    with page.expect_response(lambda r: r.request.method == "DELETE") as first_delete:
+        page.get_by_role("button", name="Remove Vegetable bowl").click()
+    assert first_delete.value.status == 204
+    with second.expect_response(lambda r: r.request.method == "DELETE") as stale_delete:
+        remove.click()
+    assert stale_delete.value.status == 404
+    expect(second.locator("#availability-feedback")).to_contain_text("Vegetable bowl is no longer on this menu")
+    expect(remove).to_be_disabled()
+    expect(second.get_by_role("button", name="Edit Vegetable bowl")).to_be_disabled()
+    expect(second.get_by_role("button", name="Mark unavailable for Vegetable bowl")).to_be_disabled()
+    expect(second.locator("#menu-recovery")).to_contain_text("reload", ignore_case=True)
+    second.reload()
+    expect(second.get_by_role("button", name="Edit Chicken udon")).to_be_enabled()
     expect(remove).to_have_count(0)
