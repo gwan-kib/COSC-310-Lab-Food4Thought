@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from contracts.order_view import stored
 from app.api.auth import get_now
 from app.api.routes import carts, checkout, customers, order_details, order_history
 from app.main import app
@@ -110,7 +111,7 @@ def test_two_customers_two_orders_reopen_with_stable_relationships(
         "customer-001": ada_id, "customer-002": ben_cart.json()["id"],
     }
     orders_on_disk = OrderRepository(m2_store_paths["orders"]).list_for_customer("customer-001")
-    assert [order.model_dump(mode="json") for order in orders_on_disk] == [order1, order2]
+    assert [order.model_dump(mode="json") for order in orders_on_disk] == [stored(order1), stored(order2)]
     before_read = _bytes(m2_store_paths)
 
     with TestClient(_fresh_app(auth_accounts.now), raise_server_exceptions=False) as reopened:

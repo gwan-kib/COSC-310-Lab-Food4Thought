@@ -1,7 +1,8 @@
 # Check Food4Thought's application and tests on pushes and pull requests to main
 # using Python 3.12 and pinned dependencies. Require Chromium browser tests
 # alongside backend checks and reject changes or new files under data/ so
-# unavailable browser coverage or unsafe test writes cannot pass silently.
+# unavailable browser coverage or unsafe test writes cannot pass silently, and stop a
+# hung test run early with a stack dump instead of waiting for GitHub's 6-hour limit.
 
 name: CI
 
@@ -31,10 +32,13 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m playwright install --with-deps chromium
       - name: Run tests
+        # The suite takes about two minutes. Some runs have hung silently for hours just
+        # after the browser tests, so stop early and print where every thread was stuck.
+        timeout-minutes: 15
         env:
           # Fail, rather than skip, if the browser tests cannot run.
           REQUIRE_BROWSER_TESTS: "1"
-        run: python -m pytest
+        run: python -m pytest -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true
       - name: Confirm tests left application data unchanged
         if: ${{ !cancelled() }}
         run: |

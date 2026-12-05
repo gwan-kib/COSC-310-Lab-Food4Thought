@@ -9,6 +9,8 @@ from playwright.sync_api import expect, sync_playwright
 CUSTOMER_NAME = "Compose Smoke Customer"
 MANAGER_DESCRIPTION = "Compose smoke test menu"
 CAFE_NAME = "Compose Smoke Cafe"
+DELIVERY_PATH = "/restaurants/restaurant-001/orders/demo-order-005/delivery"
+EXPECTED_DRIVER = {"id": "driver-001", "name": "Sam Patel"}
 
 
 def sign_in(page, url, preset):
@@ -22,6 +24,7 @@ def sign_in(page, url, preset):
     with page.expect_response("**/auth/login") as login:
         form.get_by_role("button", name="Sign in", exact=True).click()
     assert login.value.status == 200
+    return {"Authorization": f"Bearer {login.value.json()['access_token']}"}
 
 
 def smoke(browser, url):
@@ -33,7 +36,7 @@ def smoke(browser, url):
             assert page.request.get(f"{url}/docs").ok
             assert "/auth/login" in page.request.get(f"{url}/openapi.json").json()["paths"]
             assert page.request.get(f"{url}/restaurants/restaurant-001/menu").ok
-            sign_in(page, url, preset)
+            headers = sign_in(page, url, preset)
 
             if preset == "Demo customer":
                 expect(page.locator("#profile-email")).to_have_text("customer@food4thought.invalid")
@@ -56,6 +59,21 @@ def smoke(browser, url):
                     page.get_by_role("button", name="Save changes").click()
                 assert saved.value.status == 200
                 expect(page.locator("#edit-status")).to_contain_text("Changes saved")
+                drivers = page.request.get(f"{url}/restaurants/restaurant-001/drivers", headers=headers)
+                assert drivers.status == 200
+                roster = drivers.json()
+                assert len(roster) == 3 and EXPECTED_DRIVER in roster
+                delivery = page.request.post(f"{url}{DELIVERY_PATH}", headers=headers)
+                assert delivery.status == 201
+                assert delivery.json()["status"] == "pending"
+                assigned = page.request.patch(
+                    f"{url}{DELIVERY_PATH}/driver", headers=headers,
+                    data={"driver_id": EXPECTED_DRIVER["id"]},
+                )
+                assert assigned.status == 200
+                assert assigned.json()["status"] == "driver_assigned"
+                assert assigned.json()["driver"] == EXPECTED_DRIVER
+                assert assigned.json()["order_status"] == "ready"
             else:
                 expect(page).to_have_url(f"{url}/app/create-restaurant.html")
                 page.get_by_label("Name", exact=True).fill(CAFE_NAME)
@@ -80,7 +98,19 @@ def verify_persistence(browser, url):
         assert restaurant.ok and restaurant.json()["description"] == MANAGER_DESCRIPTION
         restaurants = page.request.get(f"{url}/restaurants")
         assert restaurants.ok and any(row["name"] == CAFE_NAME for row in restaurants.json())
-        print("Persisted customer and restaurant writes survived container recreation")
+    finally:
+        context.close()
+
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        headers = sign_in(page, url, "Demo manager")
+        delivery = page.request.get(f"{url}{DELIVERY_PATH}", headers=headers)
+        assert delivery.status == 200
+        assert delivery.json()["status"] == "driver_assigned"
+        assert delivery.json()["driver"] == EXPECTED_DRIVER
+        assert delivery.json()["order_status"] == "ready"
+        print("Persisted customer, restaurant and delivery writes survived container recreation")
     finally:
         context.close()
 

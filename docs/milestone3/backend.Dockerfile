@@ -8,6 +8,7 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
 COPY frontend/ frontend/
 COPY data/restaurants.json data/restaurants.json
+COPY data/drivers.json data/drivers.json
 COPY docs/milestone3/docker_demo.py .
 RUN mkdir -m 700 /demo-data && chown 10001:10001 /demo-data
 USER 10001:10001

@@ -4,13 +4,8 @@
 
 import { customerToken, customerRequest, customerError } from "./customer-session.js";
 import "./session-navigation.js";
-import { setStatus } from "./ui.js";
+import { orderStatusLabel, setStatus } from "./ui.js";
 
-// Customer-facing labels from the M3 contract; legacy `placed` reads as Pending.
-const STATUS_LABELS = {
-  placed: "Pending", pending: "Pending", confirmed: "Confirmed", preparing: "Preparing",
-  ready: "Ready", picked_up: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled",
-};
 const PAST = new Set(["delivered", "cancelled"]);
 // Customer wording for the saved delivery stage; staff-only details are never shown.
 const DELIVERY_LABELS = {
@@ -34,10 +29,6 @@ async function read(path) {
   }
 }
 
-function statusLabel(status) {
-  return STATUS_LABELS[status] ?? "Unknown status";
-}
-
 export function orderHref(orderId) {
   return `orders.html#/orders/${encodeURIComponent(orderId)}`;
 }
@@ -59,7 +50,7 @@ function orderRow(order) {
   anchor.textContent = order.restaurant_name;
   const status = document.createElement("span");
   status.className = "badge badge-available order-status";
-  status.textContent = statusLabel(order.status);
+  status.textContent = orderStatusLabel(order.status);
   const summary = document.createElement("span");
   // Quantities arrive as exact strings (see api-client.js), so add them as BigInt.
   const count = order.items.reduce((total, item) => total + BigInt(item.quantity), 0n);
@@ -100,7 +91,7 @@ async function loadOrders() {
 
 function renderDetail(order) {
   el("detail-body").hidden = false;
-  el("detail-status").textContent = statusLabel(order.status);
+  el("detail-status").textContent = orderStatusLabel(order.status);
   const delivery = el("detail-delivery");
   const stage = DELIVERY_LABELS[order.delivery_status];
   delivery.hidden = !stage;

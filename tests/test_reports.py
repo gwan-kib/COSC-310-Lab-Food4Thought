@@ -32,7 +32,11 @@ def _order(order_id, status, restaurant_id, restaurant_name, lines):
         items.append({"item_id": item_id, "name": name, "quantity": quantity,
                       "unit_price": unit_price, "line_total": f"{line_cents // 100}.{line_cents % 100:02d}"})
     total = f"{total_cents // 100}.{total_cents % 100:02d}"
-    return {"id": order_id, "customer_id": "customer-001", "restaurant_id": restaurant_id,
+    # Picked-up and delivered orders always carry their matching delivery (#152).
+    delivery = {"picked_up": "en_route", "delivered": "delivered"}.get(status)
+    extra = {"delivery": {"id": f"delivery-{order_id}", "status": delivery,
+                          "driver": {"id": "driver-001", "name": "Sam Patel"}}} if delivery else {}
+    return {**extra, "id": order_id, "customer_id": "customer-001", "restaurant_id": restaurant_id,
             "restaurant_name": restaurant_name, "source_cart_id": f"cart-{order_id}",
             "source_cart_revision": 1, "delivery_address": "1 Example Street", "status": status,
             "items": items, "subtotal": total, "total": total}
@@ -103,6 +107,7 @@ def test_newly_delivered_order_appears_in_revenue_and_counts(client, saved_order
     before = _get(client, REVENUE, admin)
     orders = json.loads(saved_orders.read_text())
     orders[6]["status"] = "delivered"  # o7 finishes: 28.00 for restaurant-001
+    orders[6]["delivery"]["status"] = "delivered"
     saved_orders.write_text(json.dumps(orders), encoding="utf-8")
 
     after = _get(client, REVENUE, admin)

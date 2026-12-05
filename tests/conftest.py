@@ -1,4 +1,4 @@
-"""Isolate restaurant and all M2 store paths for every test.
+"""Isolate restaurant, driver roster and all M2 store paths for every test.
 Customer, cart, staff and session stores start empty; order storage stays absent
 until a test explicitly requests initialized M2 stores. The session guard
 detects unexpected writes to committed application data.
@@ -39,6 +39,15 @@ def isolated_restaurants_path(tmp_path, monkeypatch) -> Path:
     path = tmp_path / "restaurants.json"
     shutil.copyfile(DATA_DIR / "restaurants.json", path)
     monkeypatch.setenv("RESTAURANTS_DATA_PATH", str(path))
+    return path
+
+
+@pytest.fixture(autouse=True)
+def isolated_drivers_path(tmp_path, monkeypatch) -> Path:
+    """Point the app at a per-test copy of the representative driver roster (#152)."""
+    path = tmp_path / "drivers.json"
+    shutil.copyfile(DATA_DIR / "drivers.json", path)
+    monkeypatch.setenv("DRIVERS_DATA_PATH", str(path))
     return path
 
 

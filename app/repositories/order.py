@@ -1,5 +1,6 @@
 """Persist Food4Thought order snapshots and find receipts for repeated checkouts.
-Validate the complete store and replace it atomically only after a successful append.
+Validate the complete store before atomically appending or updating an order, so an order
+and its nested delivery always change together.
 """
 
 import os
@@ -12,7 +13,7 @@ from pydantic import TypeAdapter, ValidationError
 from app.core.config import get_orders_data_path
 from app.core.json_file import loads_exact
 from app.core.storage import StorageFailure
-from app.schemas.order import Order
+from app.schemas.order import Order, PurchaseSnapshot
 
 
 class OrderDataError(StorageFailure):
@@ -72,12 +73,31 @@ class OrderRepository:
             records.append(order)
             self._replace(records)
 
+    def replace_order(self, order: Order) -> None:
+        """Update fulfillment in place while preserving every field captured at purchase."""
+        with _mutation_lock:
+            records = self._read()
+            try:
+                updated = Order.model_validate(order.model_dump(warnings=False))
+            except ValidationError as exc:
+                raise OrderDataError("Order data is unavailable") from exc
+            for index, saved in enumerate(records):
+                if saved.id == updated.id:
+                    fields = set(PurchaseSnapshot.model_fields)
+                    if updated.model_dump(include=fields) != saved.model_dump(include=fields):
+                        raise OrderDataError("Order data is unavailable")
+                    records[index] = updated
+                    self._replace(records)
+                    return
+            raise OrderDataError("Order data is unavailable")
+
     def _replace(self, records: list[Order]) -> None:
         temporary_path = None
         try:
             with NamedTemporaryFile(dir=self.path.parent, prefix=f".{self.path.name}.",
                                     suffix=".tmp", delete=False) as output:
                 temporary_path = Path(output.name)
+                # Order omits an absent delivery, so pre-M3 records are stored exactly as before.
                 output.write(_orders.dump_json(records, indent=2))
                 output.write(b"\n")
             os.replace(temporary_path, self.path)

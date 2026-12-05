@@ -10,7 +10,10 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.errors import request_validation_error
 from app.api.openapi import install_openapi
-from app.api.routes import carts, checkout, customers, health, order_details, order_history, reports, restaurants
+from app.api.routes import (
+    carts, checkout, customers, deliveries, health, order_details, order_history, order_management,
+    reports, restaurants,
+)
 
 # Resolved from this file, not the working directory, so uvicorn can start anywhere.
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
@@ -29,7 +32,9 @@ app.include_router(carts.router)
 app.include_router(checkout.router)
 app.include_router(order_history.router)
 app.include_router(order_details.router)
+app.include_router(order_management.router)
 app.include_router(reports.router)
+app.include_router(deliveries.router)
 
 install_openapi(app)
 

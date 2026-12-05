@@ -58,4 +58,4 @@ def checkout(request: CheckoutRequest, principal: ActiveCustomer, response: Resp
         raise HTTPException(500, "Checkout data is unavailable") from None
     if not result.created:
         response.status_code = status.HTTP_200_OK
-    return result.response
+    return CheckoutResponse.of(result.response)

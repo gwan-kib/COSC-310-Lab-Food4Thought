@@ -13,7 +13,7 @@ docker compose config
 docker compose up -d --wait --no-build
 ```
 
-Open **http://127.0.0.1:8080/app/** for the sign-in page. Nginx serves the account page directly at this URL; #170 aligns the non-Docker entry and adds session-aware navigation. Use the same host and port throughout a browser session.
+Open **http://127.0.0.1:8080/app/** for the sign-in page. Nginx serves the account page directly at this URL; #170 also aligns the non-Docker entry and adds session-aware navigation. Use the same host and port throughout a browser session.
 
 Other entry points:
 
@@ -43,9 +43,9 @@ The Dockerfiles package pinned Python dependencies and static assets. The backen
 
 ## Data and reset
 
-The backend runs the existing demo bootstrap from #141 in `/demo-data`, a writable named volume. First start copies only the committed restaurant fixture, initializes empty customer/staff/session/cart/order stores, and provisions the three demo roles with generated passwords saved inside that volume. Presets retrieve those credentials through the local-only demo endpoint; no passwords or mutable stores are copied into either image. The backend uses one worker; only the frontend is published, bound to loopback. This is a local evaluation/demo setup, not a production deployment.
+The backend runs the existing demo bootstrap from #141 in `/demo-data`, a writable named volume. First start copies the committed restaurant fixture, initializes customer/staff/session/cart stores, provisions the three demo roles with generated passwords saved inside that volume, and seeds six orders as described in [M3 demonstration data](DEMO_DATA.md). The read-only driver roster is packaged at `/opt/food4thought/data/drivers.json` and is not stored in the writable volume. Presets retrieve those credentials through the local-only demo endpoint; no passwords or mutable stores are copied into either image. The backend uses one worker; only the frontend is published, bound to loopback. This is a local evaluation/demo setup, not a production deployment.
 
-`docker compose down` stops/removes containers but retains the volume. Reopening with `docker compose up -d --wait --no-build` reuses its contents. To reset **only this Compose project's demo data**, run `docker compose down -v` and start again. This deletes all changes made in that project's demo volume; never run it against a project whose data you want to keep. Use a separate project name (`-p`) for independent demonstrations. Expanded scenario fixtures and evaluator walkthroughs belong to #162.
+`docker compose down` stops/removes containers but retains the volume. Reopening with `docker compose up -d --wait --no-build` reuses its contents. To reset **only this Compose project's demo data**, run `docker compose down -v` and start again. This deletes all changes made in that project's demo volume; never run it against a project whose data you want to keep. Use a separate project name (`-p`) for independent demonstrations. See [M3 demonstration data](DEMO_DATA.md) for the scenario fixtures and walkthroughs.
 
 ## Smoke verification
 
@@ -60,6 +60,6 @@ python docs/milestone3/docker_smoke.py --verify-persistence
 docker compose -p f4t-smoke -f docs/milestone3/compose.yaml down -v
 ```
 
-The smoke script uses new browser contexts, checks health/docs/schema and menu access, checks the default `/app/` sign-in form and signs in through the actual proxy with each demo preset, saves a customer profile, edits the assigned restaurant as manager, and creates a restaurant as administrator. It checks that the customer can open the restaurant catalog from the account page and that legacy restaurant links still work. It then verifies the writes survive container recreation. CI also verifies pytest collection with base dependencies only and replaces the backend three times at different Docker network IPs while keeping the frontend running, checking that public API health recovers and stays healthy after the DNS cache expires. Nginx resolves the backend service name at request time through Docker DNS, with a five-second cache; a short interruption during replacement is expected. Stop any other Compose instance on port 8080 first, or set the port and pass the same `--url` to the checker. These checks do not replace the five M3 scenario tests in #162/#163.
+The smoke script uses new browser contexts, checks health/docs/schema and menu access, checks the default `/app/` sign-in form and signs in through the actual proxy with each demo preset, saves a customer profile, edits the assigned restaurant as manager, lists the three drivers, creates a delivery for seeded `demo-order-005` and assigns a driver through the API, and creates a restaurant as administrator. It checks that the customer can open the restaurant catalog from the account page and that legacy restaurant links still work. It then verifies the profile, restaurant and driver assignment writes survive container recreation. CI also verifies pytest collection with base dependencies only and replaces the backend three times at different Docker network IPs while keeping the frontend running, checking that public API health recovers and stays healthy after the DNS cache expires. Nginx resolves the backend service name at request time through Docker DNS, with a five-second cache; a short interruption during replacement is expected. Stop any other Compose instance on port 8080 first, or set the port and pass the same `--url` to the checker. These checks do not replace the five M3 scenario tests in #162/#163.
 
 Verification status: container execution and browser smoke results must be confirmed by CI or a Docker-capable reviewer before #161 is closed.

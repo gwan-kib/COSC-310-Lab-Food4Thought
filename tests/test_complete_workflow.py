@@ -10,6 +10,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from contracts.order_view import stored as record_of
 from app.api.auth import get_now
 from app.api.routes import carts, checkout, customers, order_details, order_history, restaurants
 from app.main import app
@@ -115,7 +116,7 @@ def test_registration_to_menu_cart_checkout_and_reloaded_order(
             order["source_cart_revision"]) == (
                 account["id"], "restaurant-001", cart_id, cart["revision"])
     assert (order["delivery_address"], order["status"], order["subtotal"], order["total"]) == (
-        "42 Integration Road", "placed", "53.00", "53.00")
+        "42 Integration Road", "pending", "53.00", "53.00")
     assert [(line["item_id"], line["quantity"], line["unit_price"], line["line_total"])
             for line in order["items"]] == [
                 ("item-001", 3, "13.00", "39.00"),
@@ -123,7 +124,7 @@ def test_registration_to_menu_cart_checkout_and_reloaded_order(
             ]
 
     stored = json.loads(m2_store_paths["orders"].read_text(encoding="utf-8"))
-    assert stored == [order]
+    assert stored == [record_of(order)]
     assert OrderRepository(m2_store_paths["orders"]).get_order(order["id"]).id == order["id"]
     reset = CartRepository(m2_store_paths["carts"]).get_cart(account["id"])
     assert (reset.id, reset.revision, reset.restaurant_id, reset.items) == (

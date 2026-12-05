@@ -1,5 +1,7 @@
 # M2 API and persistence contract (design baseline)
 
+M3 checkout creates `pending` orders. Customer history, detail and checkout replay also return `pending` for a saved M2 `placed` receipt. The [order data model](DATA_MODEL.md#order-receipts) describes current behavior. The M2 examples below retain the original format.
+
 ## Status, sources, and limits
 
 Prepared for [#77](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/77)
@@ -273,6 +275,11 @@ persisted order. For example, if a fresh read finds cart `cart-001` still at
 revision 2, return `cart_reset_pending: true` so the client can retry that
 revision. If the read confirms the purchased revision is gone, return
 `cart_reset_pending: false`. If the cart cannot be read, return `true`.
+
+> **Later change (M3, #152).** Checkout, order history and order details now return the
+> [M3 contract](milestone3/M3_WORKFLOW_CONTRACT.md#api-handoff)'s `OrderView`: the saved
+> snapshot below plus nullable `delivery_status` and `driver_name`. The stored delivery
+> record and driver IDs are never included. The M2 text below is kept as history.
 
 ## Order history implementation (#92)
 
