@@ -40,7 +40,8 @@ let denied = "";
 function updateAccess() {
   const restriction = denied || staffRestriction("restaurant_user", requestedId);
   accessFeedback.textContent = restriction;
-  ordersLink.hidden = Boolean(restriction) || !original || !requestedId;
+  // Fulfillment reads saved orders independently of the current catalog.
+  ordersLink.hidden = Boolean(restriction) || !requestedId;
   if (!ordersLink.hidden) ordersLink.href = "staff-orders.html?id=" + encodeURIComponent(requestedId);
   editFields.disabled = Boolean(restriction) || !original || saving;
   if (restriction) {

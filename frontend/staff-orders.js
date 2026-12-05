@@ -47,6 +47,38 @@ function validOrder(order) {
   return stage === null;
 }
 
+// HTTP success alone is not evidence that the requested mutation was saved.
+function confirmedMutation(response, order, suffix, payload) {
+  const body = response.body;
+  if (suffix === "/status") {
+    return response.status === 200 && validOrder(body) && body.id === order.id &&
+      body.status === payload.status;
+  }
+  if (!body || !isText(body.id) || body.order_id !== order.id) return false;
+  const pair = (body.order_status === "ready" &&
+      (body.status === "pending" ? body.driver === null :
+        body.status === "driver_assigned" && validDriver(body.driver))) ||
+    (body.order_status === "picked_up" && body.status === "en_route" && validDriver(body.driver)) ||
+    (body.order_status === "delivered" && body.status === "delivered" && validDriver(body.driver));
+  if (!pair) return false;
+  // Creation and assignment may return an existing delivery that has since progressed.
+  if (suffix === "/delivery") return response.status === 200 || response.status === 201;
+  if (suffix === "/delivery/driver") {
+    return response.status === 200 && body.driver?.id === payload.driver_id;
+  }
+  return suffix === "/delivery/status" && response.status === 200 && body.status === payload.status;
+}
+
+function agreesWithSavedOrder(body, suffix, orderId) {
+  const saved = orders.find(order => order.id === orderId);
+  if (!saved) return false;
+  return suffix === "/status"
+    ? saved.status === body.status && saved.delivery_status === body.delivery_status &&
+      saved.driver_name === body.driver_name
+    : saved.status === body.order_status && saved.delivery_status === body.status &&
+      saved.driver_name === (body.driver?.name ?? null);
+}
+
 function restriction() {
   if (!restaurantId) return "Choose an assigned restaurant from Manage restaurant first.";
   if (denied) return "Operation not permitted. Check your restaurant assignment or sign in again.";
@@ -115,7 +147,9 @@ function action(order, label, suffix, method, payload, confirm = false) {
 function renderOrder(order) {
   const row = element("li", undefined, "staff-order-card");
   row.dataset.orderId = order.id;
-  row.append(element("h3", "Order " + order.id), element("p", labels[order.status], "order-status badge"));
+  const heading = element("h3", "Order " + order.id);
+  heading.tabIndex = -1;
+  row.append(heading, element("p", labels[order.status], "order-status badge"));
   row.append(element("p", "Delivery: " + (deliveryLabels[order.delivery_status] ?? "Not created"), "staff-delivery-status"));
   if (order.driver_name) row.append(element("p", "Driver: " + order.driver_name));
   row.append(element("p", "Address: " + order.delivery_address));
@@ -174,6 +208,15 @@ function renderQueue() {
   document.getElementById("staff-active-empty").textContent = ongoing.length ? "" : "No active orders.";
   document.getElementById("staff-past-empty").textContent = finished.length ? "" : "No completed or cancelled orders.";
   queue.hidden = false;
+}
+
+function restoreOrderFocus(orderId) {
+  // Do not steal focus if the user navigated to another control during the request.
+  if (document.activeElement !== document.body && !queue.contains(document.activeElement)) return;
+  const row = [...active.children, ...past.children].find(card => card.dataset.orderId === orderId);
+  const target = row?.querySelector("button:not(:disabled), select:not(:disabled)") ??
+    row?.querySelector("h3") ?? (!refresh.hidden ? refresh : null);
+  target?.focus();
 }
 
 async function readQueue(ticket, token) {
@@ -236,18 +279,18 @@ async function mutate(order, suffix, method, payload) {
   refresh.disabled = true;
   const ticket = ++generation;
   const token = staffToken();
-  let accepted = false;
+  let accepted = null;
   // Do not permit another action using the pre-write snapshot, even on another row.
   queue.querySelectorAll("button, select").forEach(control => { control.disabled = true; });
   setStatus(feedback, "Saving order " + order.id + "…", "loading");
   try {
-    const response = await staffRequest(root + "/orders/" + encodeURIComponent(order.id) + suffix, {method, payload});
+    const response = await staffRequest(root + "/orders/" + encodeURIComponent(order.id) + suffix, {method, payload, preserveQuantity: true});
     if (!current(ticket, token) || rejectAccess(response)) return;
     if (response.status >= 500) throw new Error("Unconfirmed write");
     if (!response.ok) {
       setStatus(feedback, managementError(response.status, response.body) + " Refreshing saved orders; check the current status before retrying.", "error");
-    } else if (response.status === 200 || (method === "POST" && response.status === 201)) {
-      accepted = true;
+    } else if (confirmedMutation(response, order, suffix, payload)) {
+      accepted = response.body;
       setStatus(feedback, "Request accepted for order " + order.id + ". Checking saved status.", "loading");
     } else {
       throw new Error("Unexpected write response");
@@ -259,15 +302,18 @@ async function mutate(order, suffix, method, payload) {
     if (current(ticket, token)) {
       const refreshed = await readQueue(ticket, token);
       if (accepted && current(ticket, token)) {
-        setStatus(feedback, refreshed
-          ? "Order " + order.id + " updated. Saved orders refreshed."
-          : "Update accepted, but the saved orders could not be loaded. Refresh orders before taking another action.",
-          refreshed ? "success" : "warning");
+        if (!refreshed) {
+          setStatus(feedback, "Update accepted, but the saved orders could not be loaded. Refresh orders before taking another action.", "warning");
+        } else if (agreesWithSavedOrder(accepted, suffix, order.id)) {
+          setStatus(feedback, "Order " + order.id + " updated. Saved orders refreshed.", "success");
+        } else {
+          setStatus(feedback, "Update accepted, but the refreshed order differs from the response. Check the current saved status.", "warning");
+        }
       }
     }
     if (ticket === generation) {
       busy = false;
-      updateAccess();
+      if (updateAccess()) restoreOrderFocus(order.id);
     }
   }
 }

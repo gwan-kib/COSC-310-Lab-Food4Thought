@@ -200,3 +200,101 @@ def test_successful_write_with_failed_reload_requires_refresh(page, live_server,
     expect(row(page, "saved").get_by_role("button", name="Confirm order")).to_have_count(0)
 
     expect(page.locator("#staff-orders-feedback")).to_be_empty()
+
+
+@pytest.mark.parametrize("reply", ["html", "wrong_order", "wrong_status", "contradictory_read"])
+def test_unconfirmed_or_contradictory_success_refreshes_without_false_success(
+    page, live_server, auth_accounts, m2_store_paths, reply
+):
+    original = _order("unchanged", "pending")
+    seed(m2_store_paths, original)
+    open_queue(page, live_server, auth_accounts)
+    writes = []
+
+    def fake_success(route):
+        assert route.request.method == "PATCH"
+        writes.append(route.request.method)
+        if reply == "html":
+            route.fulfill(status=200, content_type="text/html", body="<html>OK</html>")
+        else:
+            body = {**original, "delivery_status": None, "driver_name": None}
+            if reply != "wrong_status":
+                body["status"] = "confirmed"
+            if reply == "wrong_order":
+                body["id"] = "another-order"
+            route.fulfill(status=200, json=body)
+
+    page.route("**/orders/unchanged/status", fake_success, times=1)
+    row(page, "unchanged").get_by_role("button", name="Confirm order").click()
+    feedback = page.locator("#staff-orders-feedback")
+    expect(feedback).to_contain_text("refreshed order differs" if reply == "contradictory_read" else "Could not confirm")
+    expect(feedback).not_to_have_class("status success")
+    expect(row(page, "unchanged").locator(".order-status")).to_have_text("Pending")
+    expect(row(page, "unchanged").get_by_role("button", name="Confirm order")).to_be_enabled()
+    assert stored(m2_store_paths, "unchanged") == original
+    assert writes == ["PATCH"]
+
+
+@pytest.mark.parametrize("reply", ["wrong_order", "wrong_driver", "wrong_pair"])
+def test_invalid_delivery_assignment_success_is_unconfirmed(
+    page, live_server, auth_accounts, m2_store_paths, reply
+):
+    original = _order("dispatch", "ready")
+    original["delivery"] = {"id": "delivery-dispatch", "status": "pending"}
+    seed(m2_store_paths, original)
+    open_queue(page, live_server, auth_accounts)
+    body = {"id": "delivery-dispatch", "order_id": "dispatch", "status": "driver_assigned",
+            "driver": {"id": "driver-001", "name": "Sam Patel"}, "order_status": "ready"}
+    if reply == "wrong_order":
+        body["order_id"] = "another-order"
+    elif reply == "wrong_driver":
+        body["driver"] = {"id": "driver-002", "name": "Alex Chen"}
+    else:
+        body["order_status"] = "delivered"
+    page.route("**/orders/dispatch/delivery/driver", lambda route: route.fulfill(status=200, json=body), times=1)
+    row(page, "dispatch").get_by_role("combobox").select_option("driver-001")
+    row(page, "dispatch").get_by_role("button", name="Assign driver").click()
+    expect(page.locator("#staff-orders-feedback")).to_contain_text("Could not confirm")
+    expect(row(page, "dispatch").locator(".staff-delivery-status")).to_have_text("Delivery: Pending")
+    expect(row(page, "dispatch").get_by_role("button", name="Mark picked up")).to_have_count(0)
+    expect(row(page, "dispatch").get_by_role("combobox")).to_be_visible()
+    assert stored(m2_store_paths, "dispatch") == original
+
+
+def test_manage_orders_link_survives_unreadable_catalog(
+    page, live_server, auth_accounts, m2_store_paths
+):
+    seed(m2_store_paths, _order("saved", "pending"))
+    m2_store_paths["restaurants"].write_text("invalid JSON", encoding="utf-8")
+    sign_in(page, live_server, auth_accounts.accounts["restaurant_user"], staff=True)
+    expect(page.locator("#edit-errors")).to_contain_text("Could not load restaurant")
+    expect(page.locator("#edit-fields")).to_be_disabled()
+    link = page.get_by_role("link", name="Manage orders")
+    expect(link).to_be_visible()
+    link.click()
+    expect(page).to_have_url(live_server + PAGE)
+    row(page, "saved").get_by_role("button", name="Confirm order").click()
+    expect(row(page, "saved").locator(".order-status")).to_have_text("Confirmed")
+    assert stored(m2_store_paths, "saved")["status"] == "confirmed"
+
+
+def test_keyboard_focus_remains_on_changed_order(page, live_server, auth_accounts, m2_store_paths):
+    seed(m2_store_paths, *(_order(f"order-{i}", "pending") for i in range(1, 6)),
+         _order("finish", "picked_up"))
+    open_queue(page, live_server, auth_accounts)
+    fifth = row(page, "order-5")
+    confirm = fifth.get_by_role("button", name="Confirm order")
+    confirm.focus()
+    page.keyboard.press("Enter")
+    expect(fifth.get_by_role("button", name="Start preparing")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(fifth.get_by_role("button", name="Cancel order")).to_be_focused()
+    assert stored(m2_store_paths, "order-1")["status"] == "pending"
+    assert stored(m2_store_paths, "order-5")["status"] == "confirmed"
+
+    finish = row(page, "finish")
+    finish.get_by_role("button", name="Mark delivered").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#staff-past-orders").locator('[data-order-id="finish"] h3')).to_be_focused()
+    assert stored(m2_store_paths, "finish")["status"] == "delivered"
+    assert page.page_errors == []
