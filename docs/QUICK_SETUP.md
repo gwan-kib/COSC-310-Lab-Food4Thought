@@ -76,7 +76,7 @@ http://127.0.0.1:8000
 | Customer cart and checkout | `http://127.0.0.1:8000/app/cart.html` |
 | Staff sign-in | `http://127.0.0.1:8000/app/staff-sign-in.html` |
 | Create restaurant frontend | `http://127.0.0.1:8000/app/create-restaurant.html` |
-| Edit restaurant frontend | Sign in as an assigned manager and use **Manage restaurant** |
+| Edit restaurant frontend | Sign in as an assigned manager, open **Manage restaurant**, and use **Menu items** to add or edit an item |
 | Health | `http://127.0.0.1:8000/health` |
 | Restaurant list/filter | `http://127.0.0.1:8000/restaurants?cuisine=japanese` |
 | Restaurant details/menu | `/restaurants/restaurant-001` and `/restaurants/restaurant-001/menu` |

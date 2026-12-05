@@ -1,6 +1,6 @@
 // Load Food4Thought's selected restaurant through the API and send only changed
 // fields with PATCH. Compare against values displayed by the form controls, preserve
-// edits on failures, and manage the selected restaurant's menu availability.
+// edits on failures, and show saved menu items returned by staff POST/PATCH requests.
 // The backend decides whether the signed-in staff member may change the restaurant.
 
 import { requestJson } from "./api-client.js";
@@ -17,6 +17,7 @@ const retryLoad = document.getElementById("retry-load");
 const menuPanel = document.getElementById("menu-management");
 const menuList = document.getElementById("management-menu");
 const menuFeedback = document.getElementById("availability-feedback");
+const menuRecovery = document.getElementById("menu-recovery");
 const accessFeedback = document.getElementById("edit-access");
 
 const fieldLabels = { name: "Name", cuisine: "Cuisine", description: "Description" };
@@ -24,6 +25,13 @@ const editableFields = Object.fromEntries(
   Object.keys(fieldLabels).map(name => [name, editForm.elements.namedItem(name)])
 );
 const requestedId = new URLSearchParams(window.location.search).get("id");
+const menuPath = "/restaurants/" + encodeURIComponent(requestedId) + "/menu";
+const addItem = document.getElementById("add-menu-item");
+const itemDialog = document.getElementById("item-dialog");
+const itemForm = document.getElementById("item-form");
+const itemFields = itemForm.querySelector("fieldset");
+const itemError = document.getElementById("item-error");
+const closeItem = document.getElementById("close-item");
 const uncertainUpdate = "Could not confirm whether changes were saved. Check the restaurant details before trying again.";
 let original = null;
 let loading = false;
@@ -35,7 +43,12 @@ function updateAccess() {
   accessFeedback.textContent = restriction;
   editFields.disabled = Boolean(restriction) || !original || saving;
   if (restriction) {
+    addItem.hidden = true;
     for (const action of menuList.querySelectorAll("button")) action.hidden = true;
+    if (itemDialog.open) {
+      itemFields.disabled = true;
+      itemError.textContent = restriction;
+    }
   }
   return restriction;
 }
@@ -44,7 +57,7 @@ function recordDenial(status) {
   if (status === 403) {
     denied = "Operation not permitted. Only a manager assigned to this restaurant can make changes.";
   }
-  updateAccess();
+  return updateAccess();
 }
 
 function clearFieldErrors() {
@@ -207,28 +220,127 @@ editForm.addEventListener("submit", async event => {
   }
 });
 
-function renderMenuItem(menuItem, menuPath, readOnly) {
+function itemValues() {
+  const { name, description, price, available } = itemForm.elements;
+  return { name: name.value, description: description.value, price: price.value, available: available.checked };
+}
+
+function validSavedItem(body, expectedId) {
+  return body && typeof body.available === "boolean" &&
+    ["id", "name", "description", "price"].every(key => typeof body[key] === "string" && body[key].length) &&
+    (!expectedId || body.id === expectedId);
+}
+
+function showItemRejection(status, body) {
+  if (status === 422 && Array.isArray(body?.detail)) {
+    const errors = body.detail.map(error => (error.loc?.at(-1) || "Item") + ": " + error.msg);
+    itemError.textContent = "Correct the following fields and save again. " + errors.join(" ");
+  } else {
+    itemError.textContent = managementError(status, body) + " Check the menu before trying again.";
+  }
+  itemFields.disabled = Boolean(recordDenial(status));
+}
+
+closeItem.addEventListener("click", () => itemDialog.close());
+itemDialog.addEventListener("cancel", event => {
+  if (closeItem.disabled) event.preventDefault();
+});
+
+function openItemEditor(item, writeControls, onSaved) {
+  if (updateAccess() || writeControls.some(button => button.disabled)) return;
+  const fields = itemForm.elements;
+  fields.name.value = item?.name ?? "";
+  fields.description.value = item?.description ?? "";
+  fields.price.value = item?.price ?? "";
+  fields.available.checked = item?.available ?? true;
+  const baseline = itemValues();
+  itemError.textContent = "";
+  itemFields.disabled = false;
+  document.getElementById("item-heading").textContent = item ? "Edit menu item" : "Add menu item";
+  itemForm.onsubmit = async event => {
+    event.preventDefault();
+    if (itemFields.disabled || updateAccess()) return;
+    const values = itemValues();
+    const payload = item ? Object.fromEntries(
+      Object.entries(values).filter(([key, value]) => value !== baseline[key])
+    ) : values;
+    if (!Object.keys(payload).length) {
+      itemDialog.close();
+      setStatus(menuFeedback, "No changes to save.");
+      return;
+    }
+
+    const itemsPath = menuPath + "/items";
+    const url = item ? itemsPath + "/" + encodeURIComponent(item.id) : itemsPath;
+    itemFields.disabled = true;
+    closeItem.disabled = true;
+    itemError.textContent = "";
+    try {
+      const { ok, status, body } = await staffRequest(url, { method: item ? "PATCH" : "POST", payload });
+      // A gateway error can arrive after the backend has already saved the item.
+      if (status >= 500) throw new Error("Unconfirmed menu write");
+      if (!ok) {
+        showItemRejection(status, body);
+        return;
+      }
+      if (status !== (item ? 200 : 201) || !validSavedItem(body, item?.id)) {
+        throw new Error("Unexpected saved item");
+      }
+      itemDialog.close();
+      onSaved(body);
+      setStatus(menuFeedback, "Menu item saved.", "success");
+    } catch {
+      // Keep this operation locked after the dialog closes. A fresh menu read
+      // restores Add and rebuilds the rows from the server's saved values.
+      for (const button of writeControls) button.disabled = true;
+      menuRecovery.textContent = "A menu change could not be confirmed. Reload this page and check the saved menu before retrying.";
+      menuRecovery.hidden = false;
+      itemError.textContent = "Could not confirm the save. Close this form and reload the menu before trying again.";
+    } finally {
+      closeItem.disabled = false;
+    }
+  };
+  itemDialog.showModal();
+}
+
+addItem.addEventListener("click", () => openItemEditor(null, [addItem], saved => {
+  menuList.append(renderMenuItem(saved, Boolean(updateAccess())));
+}));
+
+function renderMenuItem(menuItem, readOnly) {
   const row = document.createElement("li");
   const name = document.createElement("strong");
   const controls = document.createElement("div");
   const availability = document.createElement("span");
   const action = document.createElement("button");
+  const edit = document.createElement("button");
+  const details = document.createElement("p");
 
-  name.textContent = menuItem.name;
+  edit.type = "button";
+  edit.textContent = "Edit";
+  edit.hidden = readOnly;
+  edit.addEventListener("click", () => openItemEditor(menuItem, [edit, action], saved => {
+    render(saved);
+    edit.focus();
+  }));
   controls.className = "management-menu-controls";
   action.type = "button";
   action.hidden = readOnly;
-  function render() {
+  function render(saved) {
+    menuItem = saved;
+    name.textContent = menuItem.name;
+    details.textContent = menuItem.description + " · $" + menuItem.price;
+    edit.setAttribute("aria-label", "Edit " + menuItem.name);
     showAvailability(availability, menuItem.available);
     const label = menuItem.available ? "Mark unavailable" : "Mark available";
     action.replaceChildren(icon(menuItem.available ? "block" : "check_circle"), label);
     action.setAttribute("aria-label", action.textContent + " for " + menuItem.name);
   }
-  render();
+  render(menuItem);
 
   action.addEventListener("click", async () => {
     if (action.disabled || updateAccess()) return;
-    action.disabled = true;
+    edit.disabled = action.disabled = true;
     setStatus(menuFeedback, "Saving availability.", "loading");
     const uncertain = "Could not confirm availability. Reload the menu before trying again.";
     try {
@@ -238,29 +350,28 @@ function renderMenuItem(menuItem, menuPath, readOnly) {
       if (!response.ok) {
         setStatus(menuFeedback, managementError(response.status, response.body), "error");
         recordDenial(response.status);
-        action.disabled = false;
+        edit.disabled = action.disabled = false;
         return;
       }
       const item = response.body;
-      if (response.status !== 200 || item?.id !== menuItem.id || typeof item.available !== "boolean") {
+      if (response.status !== 200 || !validSavedItem(item, menuItem.id)) {
         throw new Error(uncertain);
       }
-      menuItem.available = item.available;
-      render();
-      action.disabled = false;
+      render(item);
+      edit.disabled = action.disabled = false;
+      if (document.activeElement === document.body) action.focus();
       setStatus(menuFeedback, "Availability saved.", "success");
     } catch {
       // A write may have reached the server before the response failed.
       setStatus(menuFeedback, uncertain, "error");
     }
   });
-  controls.append(availability, action);
-  row.append(name, controls);
+  controls.append(availability, edit, action);
+  row.append(name, details, controls);
   return row;
 }
 
 async function loadMenu() {
-  const menuPath = "/restaurants/" + encodeURIComponent(requestedId) + "/menu";
   menuPanel.hidden = false;
   setStatus(menuFeedback, "Loading menu.", "loading");
   try {
@@ -269,7 +380,10 @@ async function loadMenu() {
       throw new Error(typeof body?.detail === "string" ? body.detail : "The menu could not be read.");
     }
     const readOnly = Boolean(updateAccess());
-    menuList.replaceChildren(...body.items.map(item => renderMenuItem(item, menuPath, readOnly)));
+    menuList.replaceChildren(...body.items.map(item => renderMenuItem(item, readOnly)));
+    addItem.disabled = false;
+    addItem.hidden = readOnly;
+    menuRecovery.hidden = true;
     setStatus(menuFeedback, body.items.length ? "" : "This restaurant has no menu items yet.", "empty");
   } catch (error) {
     setStatus(menuFeedback, "Could not load the menu: " + error.message, "error");

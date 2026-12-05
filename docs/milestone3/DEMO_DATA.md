@@ -46,7 +46,7 @@ Both reset all demo data, including new accounts, carts and orders.
 | --- | --- | --- |
 | Standard fulfillment | A new checkout (full path), or `demo-order-005` (Ready) as a shortcut | See [the full sequence](#standard-fulfillment-step-by-step) below |
 | Unavailable item | Any item in a customer cart | As the customer, add an item. As the manager, mark it unavailable. Checkout is refused, and no order is created |
-| Price update | Any item in a customer cart | As the manager, change a menu price. The cart and the next checkout use the new price, while `demo-order-001` keeps its old one |
+| Price update | One Cedar Bowl Vegetable bowl in the customer's open cart | In a separate manager session, open **Manage restaurant**, edit Vegetable bowl, and save a new price. As the customer, select **Refresh cart**, verify the changed total, and place the order. Open the earlier delivered receipt `demo-order-001` in **My orders**. Its two Vegetable bowls still total $23.00. |
 | Address change | `demo-order-001` (old address) | As the customer, change the delivery address in **My account** and place an order. The new order uses the new address; earlier orders keep theirs |
 | Cancellation and invalid transition | `demo-order-006` (Pending), `demo-order-001` (Delivered) | Cancel the Pending order; it moves to **Past** as Cancelled. Progressing or cancelling the Delivered order is refused |
 

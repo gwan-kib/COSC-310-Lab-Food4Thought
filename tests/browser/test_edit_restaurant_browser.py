@@ -165,7 +165,7 @@ def test_valid_unicode_whitespace_normalization_confirms_save_and_resets_baselin
     assert update.value.request.post_data_json == {"name": "\u0085Updated\u0085"}
     assert update.value.json()["name"] == "Updated"
     expect(page.get_by_role("status")).to_contain_text("Changes saved")
-    expect(page.get_by_role("alert", include_hidden=True)).to_be_empty()
+    expect(page.locator("#edit-errors")).to_be_empty()
     expect(page.get_by_label("Name", exact=True)).to_have_value("Updated")
     assert RestaurantRepository(isolated_restaurants_path).load_records()[0].name == "Updated"
 
@@ -200,7 +200,7 @@ def test_invalid_values_display_backend_field_errors_and_recover(
     ) as good:
         page.get_by_role("button", name="Save changes").click()
     assert good.value.status == 200
-    expect(page.get_by_role("alert", include_hidden=True)).to_be_empty()
+    expect(page.locator("#edit-errors")).to_be_empty()
     expect(page.get_by_role("status")).to_contain_text("saved")
 
 
