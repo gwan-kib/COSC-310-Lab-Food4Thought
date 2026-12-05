@@ -318,6 +318,15 @@ async function mutate(order, suffix, method, payload) {
   }
 }
 
+// Native Enter activation repeats on keydown. A refresh can focus a different
+// fulfillment button while the original key is still held; ignore repeats on
+// the stable queue container, not on buttons that are replaced during rendering.
+queue.addEventListener("keydown", event => {
+  if (event.key === "Enter" && event.repeat && event.target.closest("button")) {
+    event.preventDefault();
+  }
+}, true);
+
 refresh.addEventListener("click", reload);
 // A restored page may contain a queue older than another tab's updates.
 window.addEventListener("pageshow", event => { if (event.persisted) reload(); });
