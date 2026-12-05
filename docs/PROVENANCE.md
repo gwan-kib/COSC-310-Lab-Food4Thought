@@ -1517,3 +1517,14 @@ its pending-auth and local-only status.
 - Purpose and influence: Thomas confirmed the address requirement, continued access to Remove and receipt recovery, and the old/new server-total notice. Codex implemented the cart controls and wrote the regression tests. A separate Codex review exercised retries that could still create a purchase, a cart filled by another tab, and an interrupted removal.
 - Validation: Chromium reproduced the checkout and retry failures before their fixes. Isolated API and repository checks exercised failed order saves, conditional cart resets, missing restaurant data and real cancellation followed by checkout replay. The cancelled receipt retained the original purchase fields.
 - Code and review: [Issue #149](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/149), branch `feature/149-checkout-reliability`. Student walkthrough and peer review pending.
+
+### Manager menu editor (#169)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner. Student walkthrough and peer review pending.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Purpose and influence: The user confirmed that managers should see saved values immediately and customers should see them on the next menu load. Codex implemented the item form, wrote the browser tests, and updated the setup, testing, and M3 demo instructions.
+- Artifacts: staff editor HTML, JavaScript and styles, staff access message, menu and restaurant editor browser tests, README, and the linked guides.
+- Verification: Chromium reproduced the missing controls before implementation. With isolated stores, a manager created an item at $6.00 and changed its price to $7.50. The customer refreshed an existing cart, purchased at the new price, and reopened the original $6.00 receipt. Tests also exercised rejected drafts, assignment loss, a gateway timeout after a successful create, and concurrent edits in two staff tabs.
+- Test run: With `REQUIRE_BROWSER_TESTS=1`, the final `python -m pytest -q -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true --tb=short` passed all 1,374 tests. An earlier local suite attempt stopped at the 120-second timeout.
+- Code: [Issue #169](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/169), branch `feature/169-manager-menu-editor`.

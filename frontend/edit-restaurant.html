@@ -1,8 +1,7 @@
 <!doctype html>
 <!--
-Provide Food4Thought's management form for editing the restaurant selected by its
-stable ID. Labeled controls and feedback regions support the edit script's API-loaded
-values, validation messages, and navigation back to restaurant details.
+Provide the assigned manager's forms for restaurant details and menu items.
+The item dialog keeps drafts separate from the saved menu and its availability controls.
 -->
 <html lang="en">
   <head>
@@ -51,9 +50,29 @@ values, validation messages, and navigation back to restaurant details.
           </form>
         </section>
         <section id="menu-management" class="panel" aria-labelledby="management-heading" aria-describedby="edit-access" hidden>
-          <h2 id="management-heading" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#menu_book"></use></svg> Menu availability</h2>
+          <h2 id="management-heading" class="with-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#menu_book"></use></svg> Menu items</h2>
+          <button id="add-menu-item" type="button" hidden>Add menu item</button>
           <p id="availability-feedback" class="status" aria-live="polite"></p>
           <ul id="management-menu" class="management-menu"></ul>
+          <dialog id="item-dialog" aria-labelledby="item-heading">
+            <h2 id="item-heading">Add menu item</h2>
+            <form id="item-form">
+              <fieldset class="create-fields">
+                <label for="item-name">Item name</label>
+                <input id="item-name" name="name" required autofocus />
+                <label for="item-description">Item description</label>
+                <textarea id="item-description" name="description" rows="3" required></textarea>
+                <label for="item-price">Price ($)</label>
+                <input id="item-price" name="price" type="text" inputmode="decimal" required
+                  pattern="[0-9]+(\.[0-9]{1,2})?" aria-describedby="price-help" />
+                <small id="price-help">Enter 0 to 999.00, with up to two decimal places.</small>
+                <label class="checkbox-row"><input name="available" type="checkbox" checked /> Available to order</label>
+                <button type="submit">Save item</button>
+              </fieldset>
+              <p id="item-error" class="status error" role="alert"></p>
+              <button id="close-item" type="button">Close</button>
+            </form>
+          </dialog>
         </section>
       </div>
     </main>

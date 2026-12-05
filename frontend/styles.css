@@ -359,6 +359,14 @@ button.restaurant[aria-current="true"] { background: var(--green-wash); border-c
 .editor-heading h1, .account-heading h2 { margin: 0; }
 .management-menu li { padding: var(--space-4) 0; border-top: 1px solid var(--border); }
 .management-menu-controls { justify-content: space-between; margin-top: var(--space-2); }
+#item-dialog {
+  width: min(28rem, calc(100% - 2rem));
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+#item-dialog::backdrop { background: rgb(19 38 26 / 45%); }
 #retry-load { margin-bottom: .8rem; }
 .account-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .45rem .85rem; }
 .account-details dt { font-weight: 700; }
