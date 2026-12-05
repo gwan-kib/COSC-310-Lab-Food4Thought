@@ -1653,7 +1653,7 @@ its pending-auth and local-only status.
 
 ### Menu item removal (#159)
 
-- Responsible student: Thomas (`@Tc2006415`), issue owner. Thomas’s personal walkthrough confirmation is pending. Gwan requested changes in PR #191.
+- Responsible student: Thomas (`@Tc2006415`), issue owner. Thomas confirmed in chat that he completed the walkthrough and can explain both editor recovery cases: a saved availability change followed by a 504, and a stale second tab receiving a 404 after another tab removed the item. Gwan requested changes in PR #191.
 - Label: `AI-GENERATED`
 - AI tool: OpenAI Codex.
 - Purpose and influence: The user confirmed how Remove differs from temporary unavailability. Codex implemented the manager action, stored lifecycle flag and catalog projections, and wrote the tests and documentation.
