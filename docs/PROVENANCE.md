@@ -1698,3 +1698,15 @@ its pending-auth and local-only status.
 - Integrated current main's concurrent provenance corrections before re-review; no application changes from main were overwritten.
 
 - Second peer-review follow-up (PR #192, ChatGPT, AI-GENERATED): Thomas reproduced held Enter advancing multiple fulfillment stages after focus restoration. Added test-first Chromium cases for pickup and preparation on isolated real stores, then suppressed repeated Enter activation on the stable queue container while keeping normal focus restoration and distinct keypresses. Added the required page-purpose HTML comment. Reviewer reproduced the defect on the preceding revision; new test-first and fixed-revision hosted checks are pending at commit creation. No local browser execution or student walkthrough claimed.
+
+### M3 integration and regression checks (#163)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), issue owner.
+- Artifact: `tests/test_deliveries.py`, `tests/browser/test_role_navigation_browser.py`, `tests/browser/test_menu_editor_browser.py` and the M3 evidence matrix in `docs/TESTING.md`.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose: Verify checkout, fulfillment and reporting against one real order and map the five demo scenarios to repeatable checks.
+- Influence: Codex extended the existing integration and browser cases and documented the evidence. It reused the project's isolated stores, fixtures and CI jobs.
+- Validation: Codex inspected the changed tests against the implemented routes, UI controls and test fixtures. The PR records execution results and links to the CI and Compose evidence.
+- PR or commit: [PR #194](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/194).
+- Student review status: Responsible-student walkthrough and peer review pending.

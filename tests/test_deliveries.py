@@ -1,6 +1,6 @@
 """Exercise the staff delivery workflow from creation and driver assignment through completion.
-Real API and storage tests cover restaurant scope, customer history and replay after a failed
-order-and-delivery update.
+Real API and storage tests cover restaurant scope, customer history, administrator reports
+and replay after a failed order-and-delivery update.
 """
 
 import json
@@ -396,13 +396,21 @@ def test_delivery_routes_are_documented():
 # Integration with the #151 order workflow (PR #185)
 
 
-def test_checkout_through_delivery_completion_updates_customer_history(client, manager, auth_accounts, m2_store_paths):
+def test_checkout_through_delivery_completion_updates_customer_history_and_reports(
+    client, manager, auth_accounts, m2_store_paths
+):
     customer = auth_accounts.headers("customer_a")
+    admin = auth_accounts.headers("administrator")
     assert client.put("/customers/me/cart", headers=customer).status_code == 201
-    cart = client.post("/customers/me/cart/items", headers=customer,
-                       json={"restaurant_id": "restaurant-001", "item_id": "item-001", "quantity": 1}).json()
-    order = client.post("/customers/me/checkout", headers=customer,
-                        json={"cart_id": cart["id"], "cart_revision": cart["revision"]}).json()["order"]
+    added = client.post("/customers/me/cart/items", headers=customer,
+                        json={"restaurant_id": "restaurant-001", "item_id": "item-001", "quantity": 2})
+    assert added.status_code == 200
+    cart = added.json()
+    purchased = client.post("/customers/me/checkout", headers=customer,
+                            json={"cart_id": cart["id"], "cart_revision": cart["revision"]})
+    assert purchased.status_code == 201
+    order = purchased.json()["order"]
+    assert (order["status"], order["total"]) == ("pending", "25.00")
     status_path = f"{R}/orders/{order['id']}/status"
 
     # Before Ready, the delivery cannot be created.
@@ -425,7 +433,15 @@ def test_checkout_through_delivery_completion_updates_customer_history(client, m
     assert client.patch(status_path, headers=manager, json={"status": "cancelled"}).status_code == 409
     assert m2_store_paths["orders"].read_bytes() == stored
 
-    # Read through the customer API after each committed transition.
+    # The report must use the saved purchase even after a manager changes the live menu.
+    edited = client.patch(f"{R}/menu/items/item-001", headers=manager,
+                          json={"name": "Seasonal bowl", "price": "19.00"})
+    assert edited.status_code == 200
+    assert (edited.json()["name"], edited.json()["price"]) == ("Seasonal bowl", "19.00")
+    reports = "/admin/reports"
+    delivered_revenue = [{"restaurant_id": "restaurant-001", "restaurant_name": "Cedar Bowl", "revenue": "25.00"}]
+
+    # Both customer tracking and reports must reflect each committed transition.
     for target, order_status in (("en_route", "picked_up"), ("delivered", "delivered")):
         response = client.patch(f"{delivery_path(order['id'])}/status", headers=manager, json={"status": target})
         assert response.status_code == 200
@@ -436,6 +452,18 @@ def test_checkout_through_delivery_completion_updates_customer_history(client, m
         other = auth_accounts.headers("customer_b")
         assert client.get("/customers/me/orders", headers=other).json() == []
         assert client.get(f"/customers/me/orders/{order['id']}", headers=other).status_code == 404
+
+        counts = client.get(f"{reports}/order-counts-by-status", headers=admin)
+        assert counts.status_code == 200
+        assert [row for row in counts.json() if row["count"]] == [{"status": order_status, "count": 1}]
+        revenue = client.get(f"{reports}/restaurant-revenue", headers=admin)
+        assert (revenue.status_code, revenue.json()) == (200, delivered_revenue if target == "delivered" else [])
+
+    items = client.get(f"{reports}/most-ordered-items", headers=admin)
+    assert (items.status_code, items.json()) == (200, [
+        {"restaurant_id": "restaurant-001", "restaurant_name": "Cedar Bowl",
+         "item_id": "item-001", "item_name": "Vegetable bowl", "quantity": 2}
+    ])
 
     stored = m2_store_paths["orders"].read_bytes()
     stale = client.patch(f"{delivery_path(order['id'])}/status", headers=manager, json={"status": "en_route"})
