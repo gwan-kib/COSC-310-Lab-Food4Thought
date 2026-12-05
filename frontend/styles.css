@@ -101,8 +101,36 @@ main h1 { margin-bottom: var(--space-5); }
 }
 
 .brand-mark { width: 2.75rem; height: 2.75rem; flex: none; }
-.site-header nav { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.site-header .session-role { align-self: center; }
+.site-header nav {
+  display: flex;
+  flex: 1 1 34rem;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.nav-primary, .nav-utilities {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.nav-utilities { margin-inline-start: auto; justify-content: flex-end; }
+.nav-account { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.site-header .session-role {
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.25;
+  font-weight: 600;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+.site-header .nav-account:has(.session-role) a { min-height: 2rem; padding-block: .2rem; }
+.site-header .nav-sign-out { min-height: 2.75rem; padding: .5rem var(--space-3); font-size: .88rem; }
+.site-header .nav-utilities a[href^="staff-sign-in.html"] { color: var(--muted); }
+
 .site-header nav a {
   display: inline-flex;
   align-items: center;
@@ -399,8 +427,11 @@ button.restaurant[aria-current="true"] { background: var(--green-wash); border-c
 }
 @media (max-width: 36rem) {
   .site-header { padding-block: var(--space-2); }
-  .site-header nav { width: 100%; }
-  .site-header nav a { padding-inline: var(--space-2); font-size: .8rem; }
+  .site-header nav { flex-basis: 100%; width: 100%; }
+  .nav-primary, .nav-utilities { flex-basis: 100%; }
+  .nav-utilities { margin-inline-start: 0; border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  .site-header nav a, .site-header .nav-sign-out { padding-inline: var(--space-2); font-size: .8rem; }
+  .site-header .session-role { padding-inline: var(--space-2); }
   .layout, .management-layout { padding-top: 1.35rem; }
   .hero { grid-template-columns: 1fr; }
   .hero-copy { padding: var(--space-5); }
@@ -441,3 +472,14 @@ button.restaurant[aria-current="true"] { background: var(--green-wash); border-c
 .order-list .order-actions button { min-height: 2.25rem; padding: .375rem var(--space-3); }
 button.order-cancel-confirm:not(:disabled) { color: var(--surface); background: var(--error); border-color: var(--error); }
 button.order-cancel-confirm:hover:not(:disabled) { background: #7f1f1e; }
+
+/* Restaurant fulfillment (#155): reuse existing panel and action styles. */
+.staff-orders-layout { max-width: 75rem; }
+.staff-orders-layout .orders-grid { align-items: start; }
+.staff-order-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-4); }
+.staff-order-card { border: 1px solid var(--border); border-radius: var(--control-radius); padding: var(--space-3); overflow-wrap: anywhere; }
+.staff-order-card h3 { font-size: 1rem; margin-top: 0; }
+.staff-order-card p { margin: var(--space-2) 0; }
+.staff-purchased-items { padding-inline-start: 1.3rem; }
+.staff-order-card .order-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.staff-order-card select { max-width: 100%; min-height: 2.5rem; padding: .4rem; border: 1px solid var(--field-border); border-radius: var(--control-radius); background: var(--surface); color: inherit; font: inherit; }

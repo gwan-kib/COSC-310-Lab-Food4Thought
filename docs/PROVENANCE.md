@@ -1679,6 +1679,26 @@ its pending-auth and local-only status.
 
 - Merge integration (PR #191, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled current main after PR #190, retaining both delivery and menu-removal provenance records and combining the authorization and OpenAPI test entries. Verification: static three-way merge and diff inspection; integrated CI and Docker smoke results pending at commit creation.
 
+### Staff order and delivery management (#155)
+
+- Responsible student: Gwantana Kiboigo (`gwan-kib`), issue assignee. Student walkthrough and independent peer review pending.
+- Label: `AI-GENERATED`.
+- AI tool: ChatGPT.
+- Purpose: implement the browser fulfillment workflow specified in #155 using the already merged #148/#151/#152/#153 API contract.
+- Influence: generated the staff queue, navigation, state-based actions, refresh and error handling, isolated Chromium regression tests and documentation. Chose a separate page linked from the existing restaurant editor to avoid adding fulfillment requests to menu editing or changing backend behavior.
+- Verification: AI-assisted source review; hosted CI/browser and Docker verification to be recorded in the PR when available. No independent local browser execution claimed.
+- Review focus: access denial clears sensitive order data; no mutation is automatically retried; uncertain or rejected mutations force a fresh queue read and failed refresh hides stale actions.
+
+- Pre-review follow-up: corrected the accepted-write feedback to distinguish a successful reload from an accepted mutation whose follow-up read failed; added a real successful-write/503-read regression, and refresh the queue on back/forward-cache restoration. These changes were identified during the AI-assisted self-review before requesting peer review.
+
+- Peer-review follow-up (PR #192, ChatGPT, AI-GENERATED): addressed Thomas's three inline findings. Mutation success requires a matching OrderView or DeliveryView and confirmation against the refreshed queue; the assigned restaurant's Manage orders link no longer depends on a successful catalog read; keyboard focus returns to the changed order's next enabled control or heading. Added targeted Chromium regressions for malformed and mismatched responses, contradictory saved state, real catalog corruption, and later-row keyboard activation/completion. Source reviewed; new hosted checks pending at commit creation. Responsible-student walkthrough remains pending.
+
+- Header UX follow-up (PR #192, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): consolidated the shared header into primary navigation and account/cart utilities, retaining role-based access and placing the identity label beside its account control. Responsive wrapping uses matching DOM/keyboard order. Added eight desktop/mobile role-layout regression cases. Also corrected the unreadable-catalog regression to assert disabled form controls instead of Playwright's unsupported fieldset disabled matcher; the prior CI log showed the fieldset and all controls actually disabled (200 browser tests passed, one assertion failed). Fresh checks pending at commit creation.
+
+- Integrated current main's concurrent provenance corrections before re-review; no application changes from main were overwritten.
+
+- Second peer-review follow-up (PR #192, ChatGPT, AI-GENERATED): Thomas reproduced held Enter advancing multiple fulfillment stages after focus restoration. Added test-first Chromium cases for pickup and preparation on isolated real stores, then suppressed repeated Enter activation on the stable queue container while keeping normal focus restoration and distinct keypresses. Added the required page-purpose HTML comment. Reviewer reproduced the defect on the preceding revision; new test-first and fixed-revision hosted checks are pending at commit creation. No local browser execution or student walkthrough claimed.
+
 ### M3 integration and regression checks (#163)
 
 - Student(s): Gwantana Kiboigo (`gwan-kib`), issue owner.
@@ -1688,5 +1708,5 @@ its pending-auth and local-only status.
 - Purpose: Verify checkout, fulfillment and reporting against one real order and map the five demo scenarios to repeatable checks.
 - Influence: Codex extended the existing integration and browser cases and documented the evidence. It reused the project's isolated stores, fixtures and CI jobs.
 - Validation: Codex inspected the changed tests against the implemented routes, UI controls and test fixtures. The PR records execution results and links to the CI and Compose evidence.
-- PR or commit: [Issue #163](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/163), branch `chore/163-m3-regression-checks`.
+- PR or commit: [PR #194](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/194).
 - Student review status: Responsible-student walkthrough and peer review pending.
