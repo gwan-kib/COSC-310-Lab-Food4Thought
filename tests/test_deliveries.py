@@ -1,7 +1,6 @@
-"""Verify Food4Thought delivery creation, driver assignment and retrieval (#152).
-The assigned restaurant user creates one delivery for a Ready order and assigns a roster
-driver; the delivery is stored inside its order, repeated requests do not write again, and
-invalid states, other restaurants, wrong roles and failed writes leave the store unchanged.
+"""Exercise the staff delivery workflow from creation and driver assignment through completion.
+Real API and storage tests cover restaurant scope, customer history and replay after a failed
+order-and-delivery update.
 """
 
 import json
@@ -397,7 +396,7 @@ def test_delivery_routes_are_documented():
 # Integration with the #151 order workflow (PR #185)
 
 
-def test_delivery_for_an_order_made_ready_through_the_staff_api(client, manager, auth_accounts, m2_store_paths):
+def test_checkout_through_delivery_completion_updates_customer_history(client, manager, auth_accounts, m2_store_paths):
     customer = auth_accounts.headers("customer_a")
     assert client.put("/customers/me/cart", headers=customer).status_code == 201
     cart = client.post("/customers/me/cart/items", headers=customer,
@@ -425,3 +424,97 @@ def test_delivery_for_an_order_made_ready_through_the_staff_api(client, manager,
                         json={"status": "cancelled"}).status_code == 409
     assert client.patch(status_path, headers=manager, json={"status": "cancelled"}).status_code == 409
     assert m2_store_paths["orders"].read_bytes() == stored
+
+    # Read through the customer API after each committed transition.
+    for target, order_status in (("en_route", "picked_up"), ("delivered", "delivered")):
+        response = client.patch(f"{delivery_path(order['id'])}/status", headers=manager, json={"status": target})
+        assert response.status_code == 200
+        assert response.json() == {**assigned.json(), "status": target, "order_status": order_status}
+        expected = {**order, "status": order_status, "delivery_status": target, "driver_name": "Jordan Lee"}
+        assert client.get("/customers/me/orders", headers=customer).json() == [expected]
+        assert client.get(f"/customers/me/orders/{order['id']}", headers=customer).json() == expected
+        other = auth_accounts.headers("customer_b")
+        assert client.get("/customers/me/orders", headers=other).json() == []
+        assert client.get(f"/customers/me/orders/{order['id']}", headers=other).status_code == 404
+
+    stored = m2_store_paths["orders"].read_bytes()
+    stale = client.patch(f"{delivery_path(order['id'])}/status", headers=manager, json={"status": "en_route"})
+    assert stale.status_code == 409
+    assert m2_store_paths["orders"].read_bytes() == stored
+
+
+@pytest.mark.parametrize(("initial_order", "initial_delivery", "target", "expected_order"), [
+    ("ready", "driver_assigned", "en_route", "picked_up"),
+    ("picked_up", "en_route", "delivered", "delivered"),
+])
+def test_progress_recovers_from_failed_replace_and_replays_without_writing(
+    client, manager, m2_store_paths, auth_accounts, monkeypatch, initial_order, initial_delivery, target, expected_order
+):
+    path = m2_store_paths["orders"]
+    delivery = {"id": "d1", "status": initial_delivery, "driver": {"id": "driver-002", "name": "Saved name"}}
+    original = _order("o1", initial_order, delivery=delivery)
+    path.write_text(json.dumps([original]), encoding="utf-8")
+    stored = path.read_bytes()
+    endpoint = f"{delivery_path('o1')}/status"
+
+    admin = auth_accounts.headers("administrator")
+
+    def assert_reports(order_status):
+        counts = client.get("/admin/reports/order-counts-by-status", headers=admin).json()
+        assert [row for row in counts if row["count"]] == [{"status": order_status, "count": 1}]
+        revenue = client.get("/admin/reports/restaurant-revenue", headers=admin).json()
+        expected = [{"restaurant_id": "restaurant-001", "restaurant_name": "Cedar Bowl", "revenue": "25.00"}]
+        assert revenue == (expected if order_status == "delivered" else [])
+
+    def fail_replace(src, dst):
+        raise OSError("replacement failed")
+
+    with monkeypatch.context() as failure:
+        failure.setattr(os, "replace", fail_replace)
+        failed = client.patch(endpoint, headers=manager, json={"status": target})
+    assert (failed.status_code, failed.json()) == (500, {"detail": "Fulfillment data is unavailable"})
+    assert path.read_bytes() == stored
+    assert not list(path.parent.glob(f".{path.name}.*.tmp"))
+    assert OrderRepository(path).get_order("o1").model_dump(mode="json") == original
+    assert_reports(initial_order)
+
+    retry = client.patch(endpoint, headers=manager, json={"status": target})
+    expected_delivery = {**delivery, "status": target}
+    assert retry.status_code == 200
+    assert retry.json() == {**expected_delivery, "order_id": "o1", "order_status": expected_order}
+    assert OrderRepository(path).get_order("o1").model_dump(mode="json") == {
+        **original, "status": expected_order, "delivery": expected_delivery}
+
+    # Replay after a lost success response must work even if storage cannot write.
+    monkeypatch.setattr(os, "replace", fail_replace)
+    repeat = client.patch(endpoint, headers=manager, json={"status": target})
+    assert (repeat.status_code, repeat.json()) == (200, retry.json())
+    assert_reports(expected_order)
+
+
+@pytest.mark.parametrize(("order_id", "target", "status", "detail"), [
+    ("o-ready", "en_route", 409, "Invalid delivery transition"),
+    ("o-ready", "delivered", 409, "Invalid delivery transition"),
+    ("o-cancelled", "delivered", 404, "Delivery not found"),
+    ("o-preparing", "en_route", 404, "Delivery not found"),
+    ("o-other", "en_route", 404, "Order not found"),
+    ("unknown", "en_route", 404, "Order not found"),
+])
+def test_progress_rejects_ineligible_or_unavailable_delivery(
+    client, manager, orders_path, order_id, target, status, detail
+):
+    assert create(client, manager).status_code == 201
+    if target == "delivered":
+        assert assign(client, manager).status_code == 200
+    stored = orders_path.read_bytes()
+    response = client.patch(f"{delivery_path(order_id)}/status", headers=manager, json={"status": target})
+    assert (response.status_code, response.json()) == (status, {"detail": detail})
+    assert orders_path.read_bytes() == stored
+
+
+@pytest.mark.parametrize("body", [{}, {"status": "picked_up"}, {"status": "en_route", "driver_id": "driver-001"}])
+def test_progress_requires_exact_target_body(client, manager, orders_path, body):
+    stored = orders_path.read_bytes()
+    response = client.patch(f"{delivery_path('o-ready')}/status", headers=manager, json=body)
+    assert response.status_code == 422
+    assert orders_path.read_bytes() == stored

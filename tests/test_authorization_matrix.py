@@ -55,6 +55,7 @@ MATRIX = {
     ("post", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): MANAGER,
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): MANAGER,
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): MANAGER,
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/status"): MANAGER,
     # The #151 order workflow (PR #185).
     ("get", "/restaurants/{restaurant_id}/orders"): MANAGER,
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): MANAGER,
@@ -77,6 +78,7 @@ BODIES = {
     ("patch", "/customers/me/cart/items/{item_id}"): {"quantity": 1},
     ("post", "/customers/me/checkout"): {"cart_id": "cart-x", "cart_revision": 1},
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): {"driver_id": "driver-001"},
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/status"): {"status": "en_route"},
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): {"status": "ready"},
     ("patch", "/customers/me/orders/{order_id}/status"): {"status": "cancelled"},
 }
@@ -148,6 +150,12 @@ def _delivery(client, headers):
                        headers=headers).status_code == 201
 
 
+def _assigned_delivery(client, headers):
+    _delivery(client, headers)
+    path = concrete("/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver")
+    assert client.patch(path, headers=headers, json={"driver_id": "driver-001"}).status_code == 200
+
+
 def _checkout_body(client, headers):
     cart = _cart_with_item(client, headers)
     return {"cart_id": cart["id"], "cart_revision": cart["revision"]}
@@ -207,6 +215,8 @@ SUCCESS = {
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}/delivery"): (_delivery, 200, lambda body: body["order_id"] == "order-r1"),
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/driver"): (
         _delivery, 200, lambda body: body["driver"] == {"id": "driver-001", "name": "Sam Patel"}),
+    ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/delivery/status"): (
+        _assigned_delivery, 200, lambda body: (body["order_status"], body["status"]) == ("picked_up", "en_route")),
     ("get", "/restaurants/{restaurant_id}/orders"): (None, 200, lambda body: [o["id"] for o in body] == ["order-r1"]),
     ("get", "/restaurants/{restaurant_id}/orders/{order_id}"): (None, 200, lambda body: body["status"] == "ready"),
     ("patch", "/restaurants/{restaurant_id}/orders/{order_id}/status"): (
