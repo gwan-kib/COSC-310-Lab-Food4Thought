@@ -154,7 +154,10 @@ def test_gateway_timeout_after_create_keeps_draft_and_prevents_duplicate_submit(
     form.get_by_label("Item description").fill("With lemon")
     form.get_by_label("Price").fill("5")
 
+    creates = []
+
     def timeout_after_save(route):
+        creates.append(route.request.method)
         assert route.fetch().status == 201
         route.fulfill(status=504, body="Gateway Timeout")
 
@@ -164,8 +167,73 @@ def test_gateway_timeout_after_create_keeps_draft_and_prevents_duplicate_submit(
     expect(form.get_by_role("button", name="Save item")).to_be_disabled()
     expect(form.get_by_label("Item description")).to_have_value("With lemon")
     form.get_by_role("button", name="Close").click()
+    add = page.get_by_role("button", name="Add menu item")
+    # A pointer click on the disabled native button must leave the dialog closed.
+    add.click(force=True)
+    expect(form).to_be_hidden()
+    expect(add).to_be_disabled()
+    recovery = page.locator("#menu-recovery")
+    expect(recovery).to_be_visible()
+    expect(recovery).to_contain_text("reload", ignore_case=True)
+    assert creates == ["POST"]
+    page.route("**/restaurants/restaurant-001/menu", lambda r: r.fulfill(status=503), times=1)
+    page.reload()
+    expect(page.locator("#availability-feedback")).to_contain_text("Could not load")
+    expect(add).to_be_hidden()
     page.reload()
     expect(page.get_by_role("button", name="Edit Lentil soup")).to_have_count(1)
+    expect(add).to_be_enabled()
+    assert creates == ["POST"]
+
+
+def test_uncertain_edit_requires_fresh_menu_before_editing_same_item(page, live_server, auth_accounts):
+    sign_in(page, live_server, auth_accounts.accounts["restaurant_user"], staff=True)
+    form = open_item_form(page, "Edit Vegetable bowl")
+    form.get_by_label("Price").fill("7.25")
+
+    def lose_saved_edit(route):
+        assert route.fetch().status == 200
+        route.abort()
+
+    page.route("**/menu/items/item-001", lose_saved_edit, times=1)
+    form.get_by_role("button", name="Save item").click()
+    expect(form.get_by_role("alert")).to_contain_text("reload", ignore_case=True)
+    form.get_by_role("button", name="Close").click()
+    row = page.locator("#management-menu li").filter(has_text="Vegetable bowl")
+    expect(row.get_by_role("button", name="Edit Vegetable bowl")).to_be_disabled()
+    expect(row.get_by_role("button", name="Mark unavailable for Vegetable bowl")).to_be_disabled()
+    expect(row.get_by_role("button", name="Remove Vegetable bowl")).to_be_disabled()
+    expect(page.get_by_role("button", name="Edit Chicken udon")).to_be_enabled()
+    page.reload()
+    form = open_item_form(page, "Edit Vegetable bowl")
+    expect(form.get_by_label("Price")).to_have_value("7.25")
+
+
+def test_delayed_create_after_denial_appends_read_only_item(page, live_server, auth_accounts):
+    sign_in(page, live_server, auth_accounts.accounts["restaurant_user"], staff=True)
+    availability = []
+    creates = []
+    page.route("**/menu/items/item-001", lambda route: availability.append(route))
+
+    page.route("**/menu/items", lambda route: creates.append(route))
+    page.get_by_role("button", name="Mark unavailable for Vegetable bowl").click()
+    form = open_item_form(page, "Add menu item")
+    form.get_by_label("Item name").fill("Miso soup")
+    form.get_by_label("Item description").fill("With tofu")
+    form.get_by_label("Price").fill("4")
+    with page.expect_request("**/menu/items"):
+        form.get_by_role("button", name="Save item").click()
+    expect(form.get_by_role("button", name="Close")).to_be_disabled()
+    create = creates[0]
+    response = create.fetch()
+    assert response.status == 201
+    availability[0].fulfill(status=403, json={"detail": "Operation not permitted"})
+    expect(form.get_by_role("alert")).to_contain_text("assigned")
+    create.fulfill(response=response)
+    expect(form).to_be_hidden()
+    row = page.locator("#management-menu li").filter(has_text="Miso soup")
+    expect(row).to_contain_text("$4.00")
+    expect(page.locator("#menu-management").get_by_role("button")).to_have_count(0)
 
 
 def test_availability_save_refreshes_other_fields_changed_since_loading(
@@ -220,3 +288,22 @@ def test_manager_removes_item_from_editor_and_customer_menu(page, live_server, a
     page.goto(live_server + MENU)
     expect(page.locator("#menu-list")).to_contain_text("Chicken udon")
     expect(page.locator("#menu-list")).not_to_contain_text("Vegetable bowl")
+
+
+def test_lost_remove_response_locks_row_until_reload(page, live_server, auth_accounts):
+    sign_in(page, live_server, auth_accounts.accounts["restaurant_user"], staff=True)
+    page.on("dialog", lambda dialog: dialog.accept())
+
+    def lose_saved_removal(route):
+        assert route.fetch().status == 204
+        route.abort()
+
+    page.route("**/menu/items/item-001", lose_saved_removal, times=1)
+    remove = page.get_by_role("button", name="Remove Vegetable bowl")
+    remove.click()
+    expect(remove).to_be_disabled()
+    expect(page.locator("#menu-recovery")).to_be_visible()
+    expect(page.locator("#menu-recovery")).to_contain_text("reload", ignore_case=True)
+    page.reload()
+    expect(page.get_by_role("button", name="Edit Chicken udon")).to_be_enabled()
+    expect(remove).to_have_count(0)

@@ -17,6 +17,7 @@ const retryLoad = document.getElementById("retry-load");
 const menuPanel = document.getElementById("menu-management");
 const menuList = document.getElementById("management-menu");
 const menuFeedback = document.getElementById("availability-feedback");
+const menuRecovery = document.getElementById("menu-recovery");
 const accessFeedback = document.getElementById("edit-access");
 
 const fieldLabels = { name: "Name", cuisine: "Cuisine", description: "Description" };
@@ -245,8 +246,13 @@ itemDialog.addEventListener("cancel", event => {
   if (closeItem.disabled) event.preventDefault();
 });
 
-function openItemEditor(item, onSaved) {
-  if (updateAccess()) return;
+function showMenuRecovery() {
+  menuRecovery.textContent = "A menu change could not be confirmed. Reload this page and check the saved menu before retrying.";
+  menuRecovery.hidden = false;
+}
+
+function openItemEditor(item, writeControls, onSaved) {
+  if (updateAccess() || writeControls.some(button => button.disabled)) return;
   const fields = itemForm.elements;
   fields.name.value = item?.name ?? "";
   fields.description.value = item?.description ?? "";
@@ -289,7 +295,10 @@ function openItemEditor(item, onSaved) {
       onSaved(body);
       setStatus(menuFeedback, "Menu item saved.", "success");
     } catch {
-      // The server may have committed this write. Keep the draft available for inspection.
+      // Keep this operation locked after the dialog closes. A fresh menu read
+      // restores Add and rebuilds the rows from the server's saved values.
+      for (const button of writeControls) button.disabled = true;
+      showMenuRecovery();
       itemError.textContent = "Could not confirm the save. Close this form and reload the menu before trying again.";
     } finally {
       closeItem.disabled = false;
@@ -298,8 +307,8 @@ function openItemEditor(item, onSaved) {
   itemDialog.showModal();
 }
 
-addItem.addEventListener("click", () => openItemEditor(null, saved => {
-  menuList.append(renderMenuItem(saved, false));
+addItem.addEventListener("click", () => openItemEditor(null, [addItem], saved => {
+  menuList.append(renderMenuItem(saved, Boolean(updateAccess())));
 }));
 
 function renderMenuItem(menuItem, readOnly) {
@@ -318,7 +327,7 @@ function renderMenuItem(menuItem, readOnly) {
   edit.type = "button";
   edit.textContent = "Edit";
   edit.hidden = readOnly;
-  edit.addEventListener("click", () => openItemEditor(menuItem, saved => {
+  edit.addEventListener("click", () => openItemEditor(menuItem, [edit, action, remove], saved => {
     render(saved);
     edit.focus();
   }));
@@ -392,7 +401,8 @@ function renderMenuItem(menuItem, readOnly) {
         throw new Error("Unconfirmed removal");
       }
     } catch {
-      setStatus(menuFeedback, "Could not confirm removal. Reload the menu before trying again.", "error");
+      setStatus(menuFeedback, "Could not confirm removal.", "error");
+      showMenuRecovery();
     }
   });
   controls.append(availability, edit, action, remove);
@@ -410,7 +420,9 @@ async function loadMenu() {
     }
     const readOnly = Boolean(updateAccess());
     menuList.replaceChildren(...body.items.map(item => renderMenuItem(item, readOnly)));
+    addItem.disabled = false;
     addItem.hidden = readOnly;
+    menuRecovery.hidden = true;
     setStatus(menuFeedback, body.items.length ? "" : "This restaurant has no menu items yet.", "empty");
   } catch (error) {
     setStatus(menuFeedback, "Could not load the menu: " + error.message, "error");

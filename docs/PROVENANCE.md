@@ -1624,6 +1624,18 @@ its pending-auth and local-only status.
 
 - Merge integration (PR #182, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled concurrent additions to `docs/PROVENANCE.md` using current main as the baseline, retaining all existing records and Entry 107. Compared both branches' changed paths and retained the seven other refactor files unchanged. Fresh integrated CI and requesting-student review pending. Affected-owner agreement remains pending.
 
+### Manager menu editor (#169)
+
+- Responsible student: Thomas (`@Tc2006415`), issue owner. Student walkthrough and peer review pending.
+- Label: `AI-GENERATED`
+- AI tool: OpenAI Codex.
+- Purpose and influence: The user confirmed that managers should see saved values immediately and customers should see them on the next menu load. Codex implemented the item form, wrote the browser tests, and updated the setup, testing, and M3 demo instructions.
+- Artifacts: staff editor HTML, JavaScript and styles, staff access message, menu and restaurant editor browser tests, README, and the linked guides.
+- Verification: Chromium reproduced the missing controls before implementation. With isolated stores, a manager created an item at $6.00 and changed its price to $7.50. The customer refreshed an existing cart, purchased at the new price, and reopened the original $6.00 receipt. Tests also exercised rejected drafts, assignment loss, a gateway timeout after a successful create, and concurrent edits in two staff tabs.
+- Test run: With `REQUIRE_BROWSER_TESTS=1`, the final `python -m pytest -q -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true --tb=short` passed all 1,374 tests. An earlier local suite attempt stopped at the 120-second timeout.
+- Code: [Issue #169](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/169), branch `feature/169-manager-menu-editor`.
+- [PR #189 review follow-up](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/189#pullrequestreview-6200171596). Codex reproduced the retry and access-state failures in Chromium, preserved the recovery warning after closing the dialog, and applied the current access restriction when displaying a delayed create response. All 12 menu-editor browser cases passed locally after integrating #182. Student walkthrough remains pending.
+
 ### Entry 117: Cancel Order on My Orders (#154)
 
 - Student(s): Sreeram Nara (`SreeramNara`), assignee of #154.
@@ -1639,17 +1651,6 @@ its pending-auth and local-only status.
 
 - Review follow-up and merge integration (PR #186, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): added a generation guard to ignore stale customer-profile responses, invalidated pending profile reads on sign-out, and added a browser regression that releases an old active response after a newer inactive response. Integrated current main, preserving all concurrent provenance records and Docker/CI/staff-access changes. Validation: static source and merge-path inspection; fresh integrated CI and requesting-student walkthrough pending.
 
-### Manager menu editor (#169)
-
-- Responsible student: Thomas (`@Tc2006415`), issue owner. Student walkthrough and peer review pending.
-- Label: `AI-GENERATED`
-- AI tool: OpenAI Codex.
-- Purpose and influence: The user confirmed that managers should see saved values immediately and customers should see them on the next menu load. Codex implemented the item form, wrote the browser tests, and updated the setup, testing, and M3 demo instructions.
-- Artifacts: staff editor HTML, JavaScript and styles, staff access message, menu and restaurant editor browser tests, README, and the linked guides.
-- Verification: Chromium reproduced the missing controls before implementation. With isolated stores, a manager created an item at $6.00 and changed its price to $7.50. The customer refreshed an existing cart, purchased at the new price, and reopened the original $6.00 receipt. Tests also exercised rejected drafts, assignment loss, a gateway timeout after a successful create, and concurrent edits in two staff tabs.
-- Test run: With `REQUIRE_BROWSER_TESTS=1`, the final `python -m pytest -q -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true --tb=short` passed all 1,374 tests. An earlier local suite attempt stopped at the 120-second timeout.
-- Code: [Issue #169](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/169), branch `feature/169-manager-menu-editor`.
-
 ### Menu item removal (#159)
 
 - Responsible student: Thomas (`@Tc2006415`), issue owner. Student walkthrough and peer review are pending.
@@ -1657,5 +1658,5 @@ its pending-auth and local-only status.
 - AI tool: OpenAI Codex.
 - Purpose and influence: The user confirmed how Remove differs from temporary unavailability. Codex implemented the manager action, stored lifecycle flag and catalog projections, and wrote the tests and documentation.
 - Artifacts: restaurant API, schema and services, staff menu editor, authorization and OpenAPI contracts, checkout and browser regression tests, README and affected guides.
-- Validation: Before implementation, the two API regressions returned 405 and Chromium could not find Remove. Isolated tests exercised the assigned manager's removal, stale cart rejection with unchanged storage, receipt history and detail, and receipt replay. Chromium exercised the separate availability and removal controls.
+- Validation: Before implementation, the two API regressions returned 405 and Chromium could not find Remove. Isolated tests exercised the assigned manager's removal, stale cart rejection with unchanged storage, receipt history and detail, and receipt replay. Chromium exercised the separate availability and removal controls. Two additional failing browser checks guided integration with #169’s recovery UI for unconfirmed edits and removals.
 - Code: [Issue #159](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/159), branch `feature/159-menu-deactivation`.
