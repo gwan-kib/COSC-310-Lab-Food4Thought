@@ -1722,3 +1722,13 @@ its pending-auth and local-only status.
 - AI tool: ChatGPT.
 - Purpose and influence: synthesize the existing M3 evaluator instructions, five documented scenarios, source/contract evidence, release gates and Scrum backlog/PR history. The planning date is derived from GitHub UTC timestamps converted to Kelowna time; the record is not invented meeting minutes. Retrospective observations are linked to merged work, not asserted verbal team decisions.
 - Validation: inspected main `fe845ec`, Compose and seed docs, live-contract test definitions, route declarations, actual issue/PR history, and passing [CI](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/47489188005) / [Docker smoke](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/actions/runs/47489187968). No new local test or archive-only execution, Canvas re-read, independent teammate verification or student sign-off claimed. Follow-up PR linked to [#165](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/165).
+
+### M3 archive verification and release (#166)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), issue owner.
+- Artifacts: The M3 release branch workflow, release scenario checker, and prepared Canvas handoff.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose and influence: Codex wrote the release automation and handoff. The workflow locks the assessed commit, builds both images from it, loads the archives on a separate runner, exercises the existing browser smoke and five release scenarios, and publishes and verifies those exact bytes.
+- Validation: The release workflow records the archive, browser, API, and checksum checks. The assessed application's code and data come from the pinned main revision. See [#166](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/166) for actual release evidence.
+- Student review status: Responsible-student walkthrough and independent packaged-run sign-off pending.

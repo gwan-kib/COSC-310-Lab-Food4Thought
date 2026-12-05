@@ -1,0 +1,128 @@
+# Build the assessed revision and validate the exported archives on a separate runner.
+# Publish the existing verified bytes under m3-release after all checks pass.
+name: Package M3 release
+on:
+  push:
+    branches: [chore/166-m3-release]
+permissions:
+  contents: read
+concurrency:
+  group: food4thought-m3-release
+env:
+  ASSESSED_SHA: 09b436edfdfc515a5b3e7c3e52ba095c129487d9
+  TAG: m3-release
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.ASSESSED_SHA }}
+          persist-credentials: false
+      - name: Build and export the two assessed images
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$ASSESSED_SHA"
+          mkdir "$RUNNER_TEMP/m3"
+          docker build --label "org.opencontainers.image.revision=$ASSESSED_SHA" -f docs/milestone3/backend.Dockerfile -t food4thought-backend:m3-dev .
+          docker build --label "org.opencontainers.image.revision=$ASSESSED_SHA" -f docs/milestone3/frontend.Dockerfile -t food4thought-frontend:m3-dev .
+          cd "$RUNNER_TEMP/m3"
+          docker save -o backend-m3.tar food4thought-backend:m3-dev
+          docker save -o frontend-m3.tar food4thought-frontend:m3-dev
+          cp "$GITHUB_WORKSPACE/docs/milestone3/compose.yaml" .
+          sha256sum backend-m3.tar frontend-m3.tar compose.yaml > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: food4thought-m3-images
+          path: ${{ runner.temp }}/m3
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  verify-and-publish:
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/milestone3
+      - uses: actions/download-artifact@v4
+        with:
+          name: food4thought-m3-images
+          path: ${{ runner.temp }}/m3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install browser tooling for verification
+        run: |
+          python -m pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+      - name: Verify the saved images from a standalone Compose directory
+        shell: bash
+        working-directory: ${{ runner.temp }}/m3
+        run: |
+          set -o pipefail
+          {
+            echo "Assessed commit: $ASSESSED_SHA"
+            echo "Verification run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            sha256sum -c SHA256SUMS
+            for service in backend frontend; do
+              image="food4thought-${service}:m3-dev"
+              if docker image inspect "$image" >/dev/null 2>&1; then
+                echo "$image unexpectedly exists on the verification runner."
+                exit 1
+              fi
+              docker load -i "${service}-m3.tar"
+              test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$ASSESSED_SHA"
+            done
+            docker compose -p f4t-m3-check config --images
+            docker compose -p f4t-m3-check up -d --wait --no-build --pull never
+            python "$GITHUB_WORKSPACE/docs/milestone3/docker_smoke.py"
+            docker compose -p f4t-m3-check down
+            docker compose -p f4t-m3-check up -d --wait --no-build --pull never
+            python "$GITHUB_WORKSPACE/docs/milestone3/docker_smoke.py" --verify-persistence
+            docker compose -p f4t-m3-check down -v
+            docker compose -p f4t-m3-check up -d --wait --no-build --pull never
+            python "$GITHUB_WORKSPACE/docs/milestone3/verify_release_scenarios.py"
+          } | tee RELEASE_VERIFICATION.txt
+      - name: Stop disposable Compose deployment
+        if: always()
+        working-directory: ${{ runner.temp }}/m3
+        run: docker compose -p f4t-m3-check down -v
+      - name: Publish and verify download metadata
+        shell: bash
+        working-directory: ${{ runner.temp }}/m3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists. Inspect it before retrying."
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag already exists. Inspect it before retrying."
+            exit 1
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$ASSESSED_SHA"
+          cat > release-notes.md <<EOF
+          Food4Thought Milestone 3 for COSC 310. Assessed commit: \`$ASSESSED_SHA\`.
+
+          Download both image archives and compose.yaml. Follow the [evaluator guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$ASSESSED_SHA/docs/milestone3/EVALUATOR_GUIDE.md) for startup and demo scenarios.
+
+          The uploaded archives were loaded on a fresh Ubuntu runner. The three browser role checks, container recreation and five scenario checks passed. [Verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Checksums and verification output are attached.
+          EOF
+          gh release create "$TAG" backend-m3.tar frontend-m3.tar compose.yaml SHA256SUMS RELEASE_VERIFICATION.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$ASSESSED_SHA" --draft \
+            --title "Milestone 3 – Food4Thought" --notes-file release-notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$ASSESSED_SHA"
+          mkdir downloaded
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --dir downloaded
+          cd downloaded
+          sha256sum -c SHA256SUMS
+          test -s RELEASE_VERIFICATION.txt
