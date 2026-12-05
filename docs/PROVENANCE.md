@@ -1517,3 +1517,17 @@ its pending-auth and local-only status.
 - Purpose and influence: Thomas confirmed the address requirement, continued access to Remove and receipt recovery, and the old/new server-total notice. Codex implemented the cart controls and wrote the regression tests. A separate Codex review exercised retries that could still create a purchase, a cart filled by another tab, and an interrupted removal.
 - Validation: Chromium reproduced the checkout and retry failures before their fixes. Isolated API and repository checks exercised failed order saves, conditional cart resets, missing restaurant data and real cancellation followed by checkout replay. The cancelled receipt retained the original purchase fields.
 - Code and review: [Issue #149](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/149), branch `feature/149-checkout-reliability`. Student walkthrough and peer review pending.
+
+### Entry 116: Run browser tests in their own CI process
+
+- Student(s): Sreeram Nara (`SreeramNara`).
+- Artifact: the test steps in `.github/workflows/ci.yml` and the CI note in `docs/TESTING.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Stop the intermittent CI hang. With Entry 110's stack dump, `validate` on PR #178 (run 47452560716) showed it: right after the browser tests, the first in-process `TestClient` request in `tests/test_authorization_matrix.py` waited forever in `anyio.from_thread.start_blocking_portal` for its event-loop thread to exit.
+- Influence: Claude split the test step in two. API, service and contract tests run first; the browser tests (which start a live server and Playwright in-process) run in their own pytest process. Each step has a 10-minute limit and keeps the stack-dump options. No test code changed.
+- Validation: both commands pass locally on the same commit. Every local hang-free run already used separate processes. The root cause inside anyio/Playwright is not proven; the split removes the only ordering in which the hang has appeared, and the dump options stay in place to catch any repeat.
+- PR or commit: Branch `ci/separate-browser-process`.
+- Student review status: Sreeram Nara reported on 2026-12-04 that he has read this change and can explain it. This is his own statement, not an agent check.
+
+- Integration follow-up (PR #188, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled the concurrent #149 checkout documentation and provenance with Entry 116 and added copyable POSIX and PowerShell commands for separate-process CI reproduction. Preserved the original CI implementation and Sreeram's recorded student review. Validation: compared both branches' changes and preserved the checkout documentation; fresh integrated CI and requesting-student review pending.
