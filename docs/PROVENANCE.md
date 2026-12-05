@@ -1507,3 +1507,15 @@ its pending-auth and local-only status.
 - Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
 
 - Merge integration (PR #184, 2026-12-04, ChatGPT, AI-GENERATED): reconciled the concurrent provenance additions using the latest main as the baseline; preserved all existing entries and the three previously recorded student review updates, and added entry 110. Verified that only the intended CI workflow and testing documentation changes were carried forward. Student review and combined CI verification pending.
+
+### Entry 116: Run browser tests in their own CI process
+
+- Student(s): Sreeram Nara (`SreeramNara`).
+- Artifact: the test steps in `.github/workflows/ci.yml` and the CI note in `docs/TESTING.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Stop the intermittent CI hang. With Entry 110's stack dump, `validate` on PR #178 (run 47452560716) showed it: right after the browser tests, the first in-process `TestClient` request in `tests/test_authorization_matrix.py` waited forever in `anyio.from_thread.start_blocking_portal` for its event-loop thread to exit.
+- Influence: Claude split the test step in two. API, service and contract tests run first; the browser tests (which start a live server and Playwright in-process) run in their own pytest process. Each step has a 10-minute limit and keeps the stack-dump options. No test code changed.
+- Validation: both commands pass locally on the same commit. Every local hang-free run already used separate processes. The root cause inside anyio/Playwright is not proven; the split removes the only ordering in which the hang has appeared, and the dump options stay in place to catch any repeat.
+- PR or commit: Branch `ci/separate-browser-process`.
+- Student review status: Pending. Sreeram has not yet confirmed he has read and can explain this change.
