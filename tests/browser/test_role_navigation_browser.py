@@ -28,11 +28,16 @@ def submit_login(page, account, selector):
     ("restaurant_user", "Restaurant manager", "Manage restaurant", "edit-restaurant.html?id=restaurant-001"),
     ("administrator", "Administrator", "Create restaurant", "create-restaurant.html"),
 ])
+@pytest.mark.parametrize(("entry", "form"), [
+    ("/app/staff-sign-in.html", "#staff-signin-form"),
+    ("/", "#signin-form"),
+], ids=["staff-entry", "default-entry"])
 def test_staff_returns_from_menu_and_can_manage(
-    page, live_server, auth_accounts, isolated_restaurants_path, role, label, workspace, destination
+    page, live_server, auth_accounts, isolated_restaurants_path, role, label, workspace, destination, entry, form
 ):
-    page.goto(f"{live_server}/app/staff-sign-in.html")
-    submit_login(page, auth_accounts.accounts[role], "#staff-signin-form")
+    page.goto(live_server + entry)
+    expect(page.locator(form)).to_be_visible()
+    submit_login(page, auth_accounts.accounts[role], form)
     expect(page).to_have_url(f"{live_server}/app/{destination}")
     nav = page.get_by_role("navigation", name="Main navigation")
     expect(nav.get_by_text(label, exact=True)).to_be_visible()

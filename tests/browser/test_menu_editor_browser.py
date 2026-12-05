@@ -70,6 +70,13 @@ def test_manager_edit_reprices_open_cart_and_keeps_earlier_receipt(
         earlier_url = customer.url
         add_to_cart(customer, live_server)
 
+        nav = page.get_by_role("navigation", name="Main navigation")
+        nav.get_by_role("link", name="Browse restaurants").click()
+        page.get_by_role("button", name="Cedar Bowl, Japanese").click()
+        expect(page.locator("#menu-list li").filter(has_text="Tomato soup")).to_contain_text("$6.00")
+        nav.get_by_role("link", name="Manage restaurant", exact=True).click()
+        expect(page).to_have_url(live_server + EDITOR)
+
         form = open_item_form(page, "Edit Tomato soup")
         expect(form.get_by_label("Item name")).to_have_value("Tomato soup")
         form.get_by_label("Item description").fill("With roasted garlic")

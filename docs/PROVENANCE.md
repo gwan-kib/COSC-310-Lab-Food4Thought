@@ -1678,3 +1678,15 @@ its pending-auth and local-only status.
 - Review follow-up for [PR #191](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/pull/191): OpenAI Codex updated the staff menu editor and added two Chromium regressions. Both tests failed before the fix because a stale row became editable. Both passed after the fix. One commits an availability change and replaces its response with a 504. The other uses two signed-in manager tabs and receives a real 404 when the second tab tries to remove the same item. The walkthrough provided in chat covered staff authorization, cart recovery, saved receipts, and these two browser cases.
 
 - Merge integration (PR #191, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled current main after PR #190, retaining both delivery and menu-removal provenance records and combining the authorization and OpenAPI test entries. Verification: static three-way merge and diff inspection; integrated CI and Docker smoke results pending at commit creation.
+
+### M3 integration and regression checks (#163)
+
+- Student(s): Gwantana Kiboigo (`gwan-kib`), issue owner.
+- Artifact: `tests/test_deliveries.py`, `tests/browser/test_role_navigation_browser.py`, `tests/browser/test_menu_editor_browser.py` and the M3 evidence matrix in `docs/TESTING.md`.
+- Label: `AI-GENERATED`.
+- AI tool: OpenAI Codex.
+- Purpose: Verify checkout, fulfillment and reporting against one real order and map the five demo scenarios to repeatable checks.
+- Influence: Codex extended the existing integration and browser cases and documented the evidence. It reused the project's isolated stores, fixtures and CI jobs.
+- Validation: Codex inspected the changed tests against the implemented routes, UI controls and test fixtures. The PR records execution results and links to the CI and Compose evidence.
+- PR or commit: [Issue #163](https://github.com/gwan-kib/COSC-310-Lab-Food4Thought/issues/163), branch `chore/163-m3-regression-checks`.
+- Student review status: Responsible-student walkthrough and peer review pending.
