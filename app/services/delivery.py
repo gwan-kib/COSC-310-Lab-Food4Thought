@@ -12,14 +12,7 @@ from app.repositories.order import OrderRepository
 from app.repositories.staff import StaffRepository
 from app.schemas.customer import Principal
 from app.schemas.order import Delivery, DeliveryView, Driver, Order
-
-
-class FulfillmentAccessDenied(Exception):
-    """The caller is not a restaurant user assigned to this restaurant."""
-
-
-class FulfillmentAuthenticationRequired(Exception):
-    """The staff account behind the session no longer exists."""
+from app.services.staff_access import StaffAccess
 
 
 class OrderNotFoundError(Exception):
@@ -41,20 +34,12 @@ class DeliveryConflictError(Exception):
 class DeliveryService:
     def __init__(self, principal: Principal, *, orders: OrderRepository | None = None,
                  drivers: DriverRepository | None = None, staff: StaffRepository | None = None) -> None:
-        self.principal = principal
+        self.access = StaffAccess(principal, staff)
         self.orders = orders if orders is not None else OrderRepository()
         self.drivers = drivers if drivers is not None else DriverRepository()
-        self.staff = staff if staff is not None else StaffRepository()
 
     def _require_assignment(self, restaurant_id: str) -> None:
-        # Read the staff record on every request so a removed assignment applies at once.
-        if self.principal.role != "restaurant_user":
-            raise FulfillmentAccessDenied()
-        account = self.staff.get_staff(self.principal.account_id)
-        if account is None:
-            raise FulfillmentAuthenticationRequired()
-        if account.role != "restaurant_user" or restaurant_id not in account.restaurant_ids:
-            raise FulfillmentAccessDenied()
+        self.access.require_assigned_restaurant_user(restaurant_id)
 
     def _order(self, restaurant_id: str, order_id: str) -> Order:
         order = self.orders.get_order(order_id)
