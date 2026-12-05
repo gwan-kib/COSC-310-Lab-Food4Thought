@@ -1608,6 +1608,22 @@ its pending-auth and local-only status.
 
 - Integration follow-up (PR #178, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): integrated merged #188, preserving Entry 116 and the Docker deployment records. The earlier Docker smoke and validate runs on `45429a8` passed; #188's separate-process validate also passed. Fresh combined CI and student walkthrough remain pending.
 
+
+
+### Entry 107: Shared staff authorization refactor (#164)
+
+- Student(s): Sreeram Nara (`SreeramNara`), assignee of #164.
+- Artifact: `app/services/staff_access.py`, the delegating changes in `app/services/restaurant.py`, `app/services/delivery.py` and `app/api/routes/deliveries.py`, `tests/test_staff_access.py`, `docs/milestone3/REFACTOR_164_STAFF_ACCESS.md`, and the corrected shared-helper note in `docs/AUTH_DESIGN.md`.
+- Label: `AI-GENERATED`.
+- AI tool: Claude (Anthropic).
+- Purpose: Remove the duplicated staff role-and-assignment check that integration (#152, with #151/#153 next) was multiplying, and record the decision.
+- Influence: Claude found the evidence: AUTH_DESIGN's promised helper was never implemented, and #152 had copied `RestaurantService`'s check. It extracted the single `StaffAccess` collaborator, moved both services onto it without changing behaviour or check order, and wrote the decision record with alternatives and limitations.
+- Validation: the #160 authorization audit (126 cases) and all existing tests pass unchanged before and after. The new `tests/test_staff_access.py` passes 8. `python -m pytest -q --ignore=tests/browser` passed 1144.
+- PR or commit: Branch `refactor/164-shared-staff-access` (built on `feature/160-authorization-audit`).
+- Student review status: Sreeram Nara reported on 2026-12-03 that he has read this code and can explain it. This is his own statement, not an agent check.
+
+- Merge integration (PR #182, 2026-12-04, ChatGPT, AI-GENERATED; requested by Gwantana Kiboigo): reconciled concurrent additions to `docs/PROVENANCE.md` using current main as the baseline, retaining all existing records and Entry 107. Compared both branches' changed paths and retained the seven other refactor files unchanged. Fresh integrated CI and requesting-student review pending. Affected-owner agreement remains pending.
+
 ### Manager menu editor (#169)
 
 - Responsible student: Thomas (`@Tc2006415`), issue owner. Student walkthrough and peer review pending.
